@@ -172,6 +172,10 @@ class Catalogue(Folders):
         self.assertEqual(len(list((self.root / catalog.TRASH / "previews").rglob("a.jpeg"))), 1)
         with self.assertRaises(catalog.Refused):
             catalog.put_preview(path, b"not a picture")
+        bomb = io.BytesIO()
+        Image.new("1", (20000, 20000)).save(bomb, "PNG")
+        with self.assertRaises(catalog.Refused):
+            catalog.put_preview(path, bomb.getvalue())
 
     def test_takes_a_preview_picture_only_from_the_output_folder(self):
         (self.home / "output" / "a.png").write_bytes(b"p")
@@ -274,6 +278,15 @@ class Files(Folders):
         self.assertEqual(sorted(item["name"] for item in group), ["one", "sub/two"])
 
 
+class Keys(unittest.TestCase):
+    def test_gives_the_key_only_to_civitai_over_https(self):
+        self.assertTrue(civitai.keyed("https://civitai.com/api/download/models/5"))
+        self.assertTrue(civitai.keyed("https://www.civitai.red/api/download/models/5"))
+        for url in ("http://civitai.com/api/download/models/5", "https://civitai.com.evil.example/x",
+                    "https://evil.example/civitai.com", "https://127.0.0.1:8188/x", "file:///etc/passwd", ""):
+            self.assertFalse(civitai.keyed(url), url)
+
+
 class Civitai(Folders, unittest.IsolatedAsyncioTestCase):
     """The whole way of the requests, against a Civitai of our own."""
 
@@ -299,9 +312,11 @@ class Civitai(Folders, unittest.IsolatedAsyncioTestCase):
         await self.civitai.start_server()
         self.addAsyncCleanup(self.civitai.close)
         self.base = str(self.civitai.make_url("")).rstrip("/")
-        kept = (civitai.APIS, civitai.secure, civitai.PAUSE)
-        civitai.APIS, civitai.secure, civitai.PAUSE = [f"{self.base}/api/v1"], lambda url: True, 0
-        self.addCleanup(lambda: [setattr(civitai, name, value) for name, value in zip(("APIS", "secure", "PAUSE"), kept)])
+        kept = (civitai.APIS, civitai.secure, civitai.keyed, civitai.PAUSE)
+        # The server of the test stands for Civitai: it is the one host the key may go to
+        civitai.APIS, civitai.secure, civitai.keyed, civitai.PAUSE = (
+            [f"{self.base}/api/v1"], lambda url: True, lambda url: url.startswith(self.base), 0)
+        self.addCleanup(lambda: [setattr(civitai, name, value) for name, value in zip(("APIS", "secure", "keyed", "PAUSE"), kept)])
 
         page = web.Application()
         page.add_routes(server.PromptServer.instance.routes)

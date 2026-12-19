@@ -203,9 +203,18 @@ def secure(url):
     return urlsplit(url).scheme == "https"
 
 
+def keyed(url):
+    """Whether the key may go to `url`: Civitai itself, over https."""
+    parts = urlsplit(url)
+    return parts.scheme == "https" and (parts.hostname or "").removeprefix("www.") in PAGE_HOSTS
+
+
 async def open_download(client, url, hops=5):
     """The response a download is read from. The key goes to Civitai only, not to where it sends on."""
-    headers = authorized()
+    if not secure(url):
+        raise Refused("server.insecureRedirect")
+    # The address comes from an answer of the API: the key goes only where Civitai is
+    headers = authorized() if keyed(url) else {}
     for _ in range(hops):
         response = await client.get(url, headers=headers, allow_redirects=False)
         if response.status not in (301, 302, 303, 307, 308):
@@ -214,7 +223,7 @@ async def open_download(client, url, hops=5):
         response.release()
         if "/login" in urlsplit(target).path:
             raise Refused("server.needApiKey")
-        if urlsplit(target).hostname != urlsplit(url).hostname:
+        if urlsplit(target).hostname != urlsplit(url).hostname or not keyed(target):
             headers = {}
         if not secure(target):
             raise Refused("server.insecureRedirect")

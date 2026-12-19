@@ -44,10 +44,11 @@ async def write(request):
         model, idea, length = str(asked["model"]), str(asked["idea"])[:4000], str(asked["length"])
         sentences, seed, rating = bool(asked["sentences"]), int(asked["seed"]), str(asked["rating"])
         about = {key: str(asked.get(key, "")) for key in ("quality", "artist", "characters", "copyrights")}
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
+        # An infinite number (1e999) is read from the JSON, and cannot be made a seed
         return refused("server.badRequest")
     folder = enhancer_folders().get(model)
-    if folder is None or length not in ("short", "long") or rating not in enhance.RATINGS or seed < 0:
+    if folder is None or length not in ("short", "long") or rating not in enhance.RATINGS or not 0 <= seed < 2**63:
         return refused("server.badRequest")
     turn = turn or asyncio.Lock()
     try:

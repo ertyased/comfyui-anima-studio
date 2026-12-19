@@ -287,7 +287,8 @@ def put_preview(path, content, video=False, nsfw_level=0):
                     image = image.resize((PREVIEW_WIDTH, round(image.height * PREVIEW_WIDTH / image.width)))
                 buffer = io.BytesIO()
                 image.save(buffer, "WEBP", quality=88)
-        except OSError:
+        except (OSError, Image.DecompressionBombError):
+            # A picture of a few KB can claim hundreds of megapixels: Pillow refuses it, and so do we
             raise Refused("server.notPicture")
         content = buffer.getvalue()
     old = [found for ending in sidecar.PREVIEWS if (found := sidecar.beside(path, ending)).is_file()]

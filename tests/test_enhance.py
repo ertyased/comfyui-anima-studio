@@ -12,13 +12,19 @@ from pathlib import Path
 from unittest import mock
 
 import torch
+from aiohttp import web
+from aiohttp.test_utils import TestClient, TestServer
 
 folder_paths = sys.modules.setdefault("folder_paths", types.ModuleType("folder_paths"))
+server = sys.modules.setdefault("server", types.ModuleType("server"))
+if not hasattr(server, "PromptServer"):
+    server.PromptServer = types.SimpleNamespace(instance=types.SimpleNamespace(routes=web.RouteTableDef()))
 studio = sys.modules.setdefault("studio", types.ModuleType("studio"))
 studio.__path__ = [str(Path(__file__).parent.parent)]
 
 enhance = importlib.import_module("studio.enhance")
 enhancers = importlib.import_module("studio.components.enhancers")
+enhance_routes = importlib.import_module("studio.enhance_routes")
 
 
 class EnhanceTest(unittest.TestCase):
@@ -67,6 +73,25 @@ class EnhanceTest(unittest.TestCase):
             with mock.patch.object(folder_paths, "models_dir", folder, create=True), \
                     mock.patch.object(folder_paths, "get_folder_paths", lambda kind: [], create=True):
                 self.assertEqual(list(enhancers.enhancer_folders()), ["whole"])
+
+
+
+class Asking(unittest.IsolatedAsyncioTestCase):
+    async def test_refuses_what_is_not_a_request_without_failing(self):
+        app = web.Application()
+        app.add_routes(server.PromptServer.instance.routes)
+        # A model that is there, so that the other parts of a request are what is judged
+        with mock.patch.object(enhance_routes, "enhancer_folders", lambda: {"x": Path("x")}):
+            await self.ask(app)
+
+    async def ask(self, app):
+        async with TestClient(TestServer(app)) as client:
+            for body in ('{"model":"x","idea":"a","length":"short","sentences":true,"seed":1e999,"rating":"safe"}',
+                         '{"model":"x","idea":"a","length":"short","sentences":true,"seed":-1,"rating":"safe"}',
+                         '{"model":"x","idea":"a","length":"short","sentences":true,"seed":99999999999999999999,"rating":"safe"}',
+                         '{"model":"../../x"}', "[]", "not json"):
+                answer = await client.post("/anima-studio/enhance", data=body, headers={"Content-Type": "application/json"})
+                self.assertEqual(answer.status, 400, body)
 
 
 if __name__ == "__main__":
