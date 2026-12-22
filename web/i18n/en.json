@@ -34,8 +34,8 @@
  "canvas.fromGallery": "From the gallery",
  "canvas.growFirst": "Drag a handle or choose a ratio first",
  "canvas.hintExtend": "Drag the red handles or choose a ratio. The new fields are drawn in.",
- "canvas.hintMask": "Paint over what should change. The right button erases, the wheel zooms.",
- "canvas.hintMove": "Drag the picture, the wheel zooms. Space drags with any tool.",
+ "canvas.hintMask": "Paint over what should change. The right button erases, the wheel zooms; two fingers zoom and move the picture.",
+ "canvas.hintMove": "Drag the picture, the wheel or two fingers zoom. Space drags with any tool.",
  "canvas.hintPlaces": "“Find” shows the places: skip one or give it a prompt of its own. Or redraw all found at once.",
  "canvas.hintRect": "Drag a rectangle: it is redrawn large and put back.",
  "canvas.hintSketch": "Draw in colour what to add: the model finishes your shapes.",
@@ -578,7 +578,7 @@
  "paint.colorOnly": "For colour only",
  "paint.eraser": "Eraser",
  "paint.fit": "Fit",
- "paint.help": "The left button paints, the right one erases, the wheel zooms",
+ "paint.help": "The left button paints, the right one erases, the wheel zooms; two fingers zoom and move",
  "paint.helpText": "Ctrl+Z undoes a stroke, Alt+click takes a colour, the middle button or space with the left one moves the picture. What is drawn in colour is redrawn together with the mask; for a sketch take a strength of 0.6–0.8, at 1 the colours are gone.",
  "paint.mask": "Mask",
  "paint.picker": "Picker",
@@ -629,6 +629,9 @@
  "queue.queued": "Queued",
  "queue.remove": "Remove from the queue",
  "queue.stop": "Stop",
+ "phone.settings": "Create",
+ "phone.result": "Result",
+ "phone.history": "History",
  "queue.title": "Queue",
  "queue.titleCount": "Queue: {count}",
  "ratio.custom": "Custom",
@@ -806,5 +809,7 @@
  "upscale.model": "Upscale model",
  "upscale.noModel": "no model",
  "upscale.prompt": "Prompt for the redraw",
- "upscale.redraw": "redraw the details with the Anima model"
+ "upscale.redraw": "redraw the details with the Anima model",
+ "weights.less": "Lighter",
+ "weights.more": "Heavier"
 }

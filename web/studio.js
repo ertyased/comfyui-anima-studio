@@ -69,7 +69,7 @@ export class Studio {
         this.reports = new RunReports(this);
         this.runs = new Runs(this.api, this.reports);
         this.runs.listed = () => this.capabilities;
-        this.stage = initStage();
+        this.stage = initStage(() => this.#showWork());
         this.preview = new LivePreview((id) => this.reports.skip(id));
         this.capabilities = {};
         this.queue = null;
@@ -177,6 +177,8 @@ export class Studio {
     showTab(id) {
         // A tab kept from an earlier visit may be gone: settings were one once
         showTab(this, this.page(id) ? pageIfOff(this.values, id) : 'generate');
+        // The sheet of the canvas is what its tools are for
+        this.pane(this.values.tab === 'canvas' ? 'result' : 'settings');
     }
 
     // What the user has switched off disappears, and does not work whatever was left on
@@ -216,7 +218,36 @@ export class Studio {
             return;
         }
         this.save();
+        this.#showResult();
         await this.current.run();
+    }
+
+    // On a phone the page is three panes, one at a time: the settings, the result, the history
+    pane(name) {
+        document.body.dataset.pane = name;
+        for (const button of $('phoneBar').querySelectorAll('[data-pane]')) button.setAttribute('aria-pressed', String(button.dataset.pane === name));
+        scrollTo({ top: 0 });
+    }
+
+    // A run that starts takes the phone to its picture
+    #showResult() {
+        if (globalThis.matchMedia?.('(max-width: 700px)').matches) this.pane('result');
+    }
+
+    // The picture to paint on or to look at is in the result pane
+    #showWork() {
+        if (globalThis.matchMedia?.('(max-width: 700px)').matches) this.pane('result');
+    }
+
+    #panes() {
+        for (const button of $('phoneBar').querySelectorAll('[data-pane]')) button.addEventListener('click', () => this.pane(button.dataset.pane));
+        // The queue is the fourth of them: the button of the page stays out of sight on a phone
+        const queue = $('queueToggle');
+        const follow = () => { $('phoneQueue').textContent = queue.textContent; };
+        new MutationObserver(follow).observe(queue, { childList: true, characterData: true, subtree: true });
+        $('phoneQueue').addEventListener('click', () => queue.click());
+        follow();
+        this.pane('settings');
     }
 
     #listen() {
@@ -231,6 +262,7 @@ export class Studio {
             this.form.element.requestSubmit();
         });
         $('interrupt').addEventListener('click', () => this.reports.stop());
+        this.#panes();
         // It stands in the queue, outside the form that saves the rest
         this.fields.notify.addEventListener('change', () => {
             if (this.fields.notify.checked) allowNotices();

@@ -75,17 +75,17 @@
         <label class="check" id="enhanceAutoField" data-i18n-title="gen.enhanceHint"><input type="checkbox" name="enhanceAuto"> <span data-i18n="gen.enhanceAuto"></span></label>
         <div id="orderedLists"></div>
         <label><span data-i18n="gen.negative"></span><textarea name="negative" rows="3"></textarea></label>
-        <div class="row">
+        <div class="row" id="sizeRow">
             <label><span data-i18n="gen.ratio"></span><select name="ratio"></select></label>
             <label id="megapixelsField"><span data-i18n="gen.megapixels"></span><input type="number" name="megapixels" min="0.1" max="4" step="0.1"></label>
+                <label id="seedField">Seed<input type="number" name="seed" min="0"></label>
         </div>
         <div class="row" id="customSize" hidden>
             <label><span data-i18n="gen.width"></span><input type="number" name="width" min="64" max="4096" step="8"></label>
             <label><span data-i18n="gen.height"></span><input type="number" name="height" min="64" max="4096" step="8"></label>
         </div>
-        <p id="size"></p>
-        <div class="row">
-            <label>Seed<input type="number" name="seed" min="0"></label>
+        <div class="row" id="sizeFoot">
+            <p id="size"></p>
             <label class="check"><input type="checkbox" name="randomSeed"> <span data-i18n="gen.randomSeed"></span></label>
         </div>
         <details id="generation">
@@ -391,6 +391,11 @@
             <label data-tool="sketch"><span class="valued"><span data-i18n="paint.alpha"></span><output></output></span><input type="range" name="canvasAlpha" min="0.1" max="1" step="0.05"></label>
             <label data-tool="sketch"><span class="valued"><span data-i18n="paint.soft"></span><output></output></span><input type="range" name="canvasSoft" min="0" max="1" step="0.05"></label>
             </div>
+            <div class="row" data-tool="mask sketch rect">
+                <label class="check"><input type="checkbox" id="canvasEraser"> <span data-i18n="paint.eraser"></span></label>
+                <button type="button" id="canvasUndo" data-i18n="paint.undo"></button>
+                <button type="button" id="canvasClear" data-i18n="paint.clear"></button>
+            </div>
             <label data-tool="extend"><span data-i18n="canvas.ratio"></span><select name="canvasRatio">
                 <option value="" data-i18n="canvas.ratioFree"></option>
                 <option>1:1</option><option>2:3</option><option>3:2</option><option>9:16</option><option>16:9</option>
@@ -423,11 +428,6 @@
             <label data-tool="places"><span class="valued"><span data-i18n="canvas.strength"></span><output></output></span><input type="range" name="canvasPlacesDenoise" min="0.05" max="1" step="0.05"></label>
             <label data-tool="whole"><span data-i18n="canvas.upscaleModel"></span><select name="canvasUpscaleModel"></select></label>
             <label class="check" data-tool="mask sketch rect extend" data-follow="patch"><input type="checkbox" name="canvasGuide"> <span data-i18n="inpaint.guide"></span></label>
-            <div class="row" data-tool="mask sketch rect">
-                <label class="check"><input type="checkbox" id="canvasEraser"> <span data-i18n="paint.eraser"></span></label>
-                <button type="button" id="canvasUndo" data-i18n="paint.undo"></button>
-                <button type="button" id="canvasClear" data-i18n="paint.clear"></button>
-            </div>
             <details id="canvasCommon" data-tool="mask sketch rect whole extend places"><summary data-i18n="canvas.common"></summary>
                 <label><span data-i18n="canvas.mainPrompt"></span><textarea id="canvasMainPrompt" rows="4"></textarea></label>
                 <label><span data-i18n="canvas.model"></span><select id="canvasMainModel"></select></label>
@@ -729,9 +729,9 @@
             <div class="row">
                 <button type="submit" id="generate" title="Ctrl+Enter" data-i18n="gen.run"></button>
                 <label id="runsField" data-i18n-title="gen.runs"><input type="number" name="runs" min="1" max="100" data-i18n-label="gen.runs"></label>
+                <button type="button" id="endless" aria-pressed="false" data-i18n-title="endless.hint" data-i18n="endless.start"></button>
             </div>
             <div class="row">
-                <button type="button" id="endless" aria-pressed="false" data-i18n-title="endless.hint" data-i18n="endless.start"></button>
                 <button type="button" id="interrupt" data-i18n="gen.stopAll"></button>
             </div>
         </div>
@@ -744,17 +744,20 @@
         <div id="spotsView" hidden><img id="spotsPicture" alt=""></div>
         <section id="canvasView">
             <div id="canvasTop">
+                <span class="bar-group">
                 <button type="button" id="canvasOpen" data-i18n="canvas.open"></button>
                 <button type="button" id="canvasNew" data-i18n="canvas.newSheet" data-i18n-title="canvas.newSheetHint"></button>
                 <button type="button" id="canvasGallery" data-i18n="canvas.fromGallery"></button>
                 <button type="button" id="canvasTake" data-i18n="image.takeResult"></button>
                 <span id="canvasSize"></span>
-                <span class="gap"></span>
+                </span>
+                <span class="bar-group">
                 <button type="button" id="canvasBack" data-i18n="canvas.back"></button>
                 <button type="button" id="canvasBefore" data-i18n="canvas.before" data-i18n-title="canvas.beforeHint"></button>
                 <button type="button" id="canvasFit" hidden data-i18n="canvas.fit"></button>
                 <button type="button" id="canvasSave" data-i18n="canvas.save"></button>
                 <button type="button" id="canvasRemove" hidden data-i18n-title="canvas.close" data-i18n-label="canvas.close">✕</button>
+                </span>
             </div>
             <div id="canvasBoard">
                 <label class="drop" id="canvasDrop"><span data-i18n="canvas.empty"></span><b data-i18n="image.choose"></b>
@@ -900,6 +903,9 @@
             <button type="button" data-action="favorite" data-i18n="picture.favorite"></button>
             <button type="button" data-action="delete" data-i18n="common.delete"></button>
         </div>
+        <img class="sourceView" id="detailView" alt="" hidden>
+        <img class="sourceView" id="i2iView" alt="" hidden>
+        <img class="sourceView" id="upscaleView" alt="" hidden>
         <p id="status"></p>
         <progress id="progress" value="0" max="1" hidden></progress>
     </main>
@@ -934,6 +940,12 @@
         <div id="libraryGrid"></div>
         <button type="button" id="libraryMore" hidden data-i18n="gallery.more"></button>
     </div>
+    <nav id="phoneBar">
+        <button type="button" data-pane="settings" data-i18n="phone.settings"></button>
+        <button type="button" data-pane="result" data-i18n="phone.result"></button>
+        <button type="button" data-pane="history" data-i18n="phone.history"></button>
+        <button type="button" id="phoneQueue"></button>
+    </nav>
     <dialog id="viewer">
         <button type="button" id="viewerClose" data-i18n-title="common.close">✕</button>
         <div id="viewerStage"><img id="viewerImage" alt="" draggable="false"></div>

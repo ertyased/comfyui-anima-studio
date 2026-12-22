@@ -26,6 +26,7 @@ export function initQueue({ panel, toggle, list, getQueue, getPending, onRemove,
         const open = getOpen();
         panel.hidden = !open;
         toggle.textContent = total ? t('queue.titleCount', { count: total }) : t('queue.title');
+        document.body.classList.toggle('running', total > 0);
         toggle.setAttribute('aria-expanded', open);
     }
 

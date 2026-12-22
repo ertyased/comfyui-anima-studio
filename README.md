@@ -5,6 +5,8 @@ models: prompts with lists and templates, a LoRA library, a detailer, inpaint, u
 more, on one page at `http://127.0.0.1:8188/anima-studio`. It queues graphs through the
 ComfyUI API, so no ComfyUI tab has to be open.
 
+![The generation page: prompt, settings, the picture and the gallery](docs/images/generate.en.webp)
+
 Languages: English and Russian ([README по-русски](README.ru.md)). A language is added with one
 file, see [docs/development.md](docs/development.md).
 
@@ -25,6 +27,8 @@ download them: the model, the text encoder and the VAE from the
 into the folders of ComfyUI. The same list is under **Settings → Components**.
 
 ## Pages
+
+![Inpaint: paint over what should change](docs/images/inpaint.en.webp)
 
 The bar on the left has sections; a name opens or shuts its pages, and several may stay open.
 
@@ -68,6 +72,8 @@ The bar on the left has sections; a name opens or shuts its pages, and several m
 The edges of the columns can be dragged; a double press gives the width back. Several tabs of
 the studio share the settings. Ctrl+Enter starts the open page, Ctrl+V pastes a copied picture wherever one is chosen.
 
+![The canvas: one picture worked on in steps](docs/images/canvas.en.webp)
+
 ## What each feature needs
 
 Only ComfyUI and the Anima files are required. A page or block that misses something says so.
@@ -103,6 +109,8 @@ of a prompt, as in ComfyUI: `(red fox:1.15)`. With nothing chosen the tag under 
 Your own tags for completion are typed in the settings or loaded from a `.txt` or `.csv` file; they need no tagger.
 
 ## LoRAs
+
+![The LoRA library: cards with previews, folders and filters](docs/images/library.en.webp)
 
 LoRAs are listed by the studio itself from the folders ComfyUI knows. Titles, trigger words,
 strengths and previews are read from `name.metadata.json` and the picture beside each file, as
@@ -150,6 +158,30 @@ The studio adds routes to ComfyUI that read and write files (deleting pictures a
 downloading models). ComfyUI has no login. **Do not open ComfyUI to the network or the
 internet** unless it is behind something that does: anyone who can reach it can use these
 routes.
+
+### From a phone
+
+![The studio on a phone: generation, the LoRA library and inpaint](docs/images/phone.en.webp)
+
+The page fits a narrow screen and shows one thing at a time. A bar at the bottom has four
+buttons: **Create** (the pages and the settings of the one you are on), **Result** (the picture,
+or the sheet of the canvas with its tools), **History** and **Queue**. The button to generate
+stays above the bar in every pane, and a run that starts takes you to the result; a picture you
+load into the inpaint or the detailer takes you to it as well. The cog at the top opens the
+settings of the studio itself. Two fingers zoom and move the picture on the canvas, the inpaint and in
+the viewer, and while words are chosen in a prompt two buttons make them heavier or lighter (the
+touch version of Ctrl+arrows). To open it from a phone on the same Wi-Fi, start ComfyUI with
+`--listen` and go to `http://<address of the computer>:8188/anima-studio`. Mind the warning
+above: there is still no login, so do this only on a network you trust, or reach the computer
+through a tunnel such as Tailscale.
+
+**Step by step:** [opening the studio from a phone and over the internet](docs/remote-access.md)
+(firewall, Tailscale, your own domain).
+
+The routes of the studio answer only to a `Host` that is an address, `localhost`, a `.local` or
+`.ts.net` name, or a name you list in the environment variable `ANIMA_STUDIO_HOSTS` (separated
+by commas). This keeps a page of another site from reaching them by pointing its own name at
+your computer. A body is taken only as JSON from the page of the studio itself.
 
 ## Licence
 

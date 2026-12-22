@@ -890,7 +890,7 @@ body[data-tab="canvas"] #form > .settings {
 
 body[data-tab="canvas"] #form {
     display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
+    grid-template-columns: 88px minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
@@ -1068,14 +1068,23 @@ body[data-tab="canvas"] #progress {
     border-bottom: 1px solid var(--line);
 }
 
+/* What brings a picture and what works on it wrap each as a whole, not button by button */
+#canvasTop .bar-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    white-space: nowrap;
+}
+
+#canvasTop .bar-group + .bar-group {
+    margin-left: auto;
+}
+
 #canvasTop button {
     padding: 5px 7px;
     font-size: 13px;
 }
 
-#canvasView .gap {
-    flex: 1;
-}
 
 #canvasSize {
     color: var(--quiet);
@@ -1099,7 +1108,9 @@ body[data-tab="canvas"] #progress {
 }
 
 #canvasBoard .drop {
+    flex: 0 1 auto;
     flex-direction: column;
+    max-width: 100%;
     gap: 10px;
     padding: 40px;
 }
@@ -2852,3 +2863,536 @@ body[data-off~="enhance"] #enhanceAutoField { display: none; }
 #enhanceVariants[hidden] { display: none; }
 #enhanceVariants button { text-align: left; font-weight: normal; max-height: 6.5em; overflow: auto; }
 #enhanceVariants button[aria-pressed="true"] { outline: 2px solid #6ea8fe; outline-offset: -2px; }
+
+/* ---- a phone or a tablet in the hand: targets for a finger ---- */
+
+@media (max-width: 1100px) and (pointer: coarse), (max-width: 700px) {
+    /* Under 16px a phone zooms the page in when a field is touched */
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    button,
+    select,
+    summary,
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
+        min-height: 40px;
+    }
+
+    #tabs .settings-link {
+        min-width: 40px;
+        font-size: 20px;
+    }
+
+    #tabs section [data-tab],
+    #tabs .section-name {
+        padding-block: 10px;
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+/* ---- a phone: what is needed is at hand ---- */
+
+#phoneBar {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    #barToggle {
+        display: none;
+    }
+
+    #tabs {
+        gap: 0 4px;
+        padding: 8px 10px 4px;
+    }
+
+    /* No title row: the cog sits in the row of the sections, left of the fixed button of the queue */
+    #tabs {
+        position: relative;
+        padding-top: 10px;
+    }
+
+    #tabs header {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        left: auto;
+        width: auto;
+        margin: 0;
+    }
+
+    #tabs h1 {
+        display: none;
+    }
+
+    /* The queue is in the bar below, not at the top */
+    #queueToggle {
+        display: none;
+    }
+
+    #tabs .section-name {
+        padding-inline: 6px;
+        font-size: 14px;
+    }
+
+    #tabs .settings-link {
+        min-width: 36px;
+        padding-inline: 6px;
+    }
+
+    #queueToggle {
+        padding-inline: 10px;
+    }
+
+    /* A prompt grows with its text instead of taking a screen of its own */
+    .settings textarea {
+        field-sizing: content;
+        min-height: 84px;
+        max-height: 38vh;
+    }
+
+    .actions .row:nth-child(2) button {
+        min-height: 36px;
+        padding-block: 4px;
+        font-size: 14px;
+    }
+
+    /* The pages of a section in one row to slide, not three rows of them */
+    #tabs section.open > div {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    #tabs section button {
+        padding-inline: 12px;
+        white-space: nowrap;
+    }
+
+    .settings {
+        padding: 12px;
+        overflow: visible;
+    }
+
+    /* The button to generate stays under the thumb however far the settings go */
+    .actions {
+        z-index: 3;
+        gap: 6px;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        background: var(--panel);
+        box-shadow: 0 -6px 12px rgb(0 0 0 / 0.25);
+    }
+
+    /* A long name of a model in a list does not widen its box past the screen */
+    fieldset {
+        min-width: 0;
+    }
+
+    select {
+        max-width: 100%;
+        text-overflow: ellipsis;
+    }
+
+    #canvasBoard .drop {
+        padding: 20px;
+    }
+
+    .drop span,
+    #canvasBoard .drop span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* The tools of the canvas are a row at the top of the form, not a column beside it */
+    body[data-tab="canvas"] #form {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #canvasRail {
+        position: relative;
+        flex: none;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 6px;
+        padding: 8px 10px;
+        overflow: auto hidden;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        scrollbar-width: none;
+    }
+
+    #canvasRail label {
+        min-width: 62px;
+        padding: 6px 8px;
+    }
+
+    #canvasRail hr {
+        width: 0;
+        height: auto;
+        margin: 4px 2px;
+        border-top: 0;
+        border-left: 1px solid var(--line);
+    }
+
+    /* The sheet of the canvas needs a height of its own: nothing here is as tall as the screen */
+    body[data-tab="canvas"] main {
+        overflow: visible;
+    }
+
+    /* The sheet takes what is left between the tools and the bars: one row of buttons over it,
+       the stop button in the queue, and room to paint with a finger */
+    /* The tools, the sheet and the options of the tool are on one screen, in this order:
+       nothing to switch between while painting */
+    body[data-tab="canvas"]:not([data-pane="history"]) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    body[data-tab="canvas"] #form {
+        display: contents;
+    }
+
+    body[data-tab="canvas"] #canvasRail {
+        order: 1;
+    }
+
+    body[data-tab="canvas"] main {
+        order: 2;
+    }
+
+    body[data-tab="canvas"] #form > .settings {
+        order: 3;
+    }
+
+    #canvasView {
+        flex: none;
+        height: 50dvh;
+        min-height: 300px;
+    }
+
+    /* The picture needs the room; the explaining text is in the help, and the brush is the first of the options */
+    body[data-tab="canvas"] main {
+        padding: 0;
+        gap: 0;
+    }
+
+    body[data-tab="canvas"] #status,
+    #canvasTitle,
+    #canvasTitle + p {
+        display: none;
+    }
+
+    #canvasTop {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+
+    #canvasTop .bar-group {
+        display: contents;
+    }
+
+    #canvasTop .bar-group > * {
+        flex: none;
+    }
+
+    /* Undo and the look at the first are what a finger needs most: they come first in the row */
+    #canvasTop {
+        scrollbar-width: none;
+    }
+
+    #canvasBack {
+        order: -3;
+    }
+
+    #canvasBefore {
+        order: -2;
+    }
+
+    body[data-tab="canvas"] {
+        padding-bottom: calc(120px + env(safe-area-inset-bottom));
+    }
+
+    /* ---- three panes, one at a time, and a bar of them under the thumb ---- */
+
+    body {
+        padding-bottom: calc(150px + env(safe-area-inset-bottom));
+    }
+
+    #phoneBar {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 6;
+        display: flex;
+        padding-bottom: env(safe-area-inset-bottom);
+        background: var(--panel);
+        border-top: 1px solid var(--line);
+    }
+
+    #phoneBar button {
+        flex: 1;
+        min-height: 52px;
+        border: 0;
+        border-top: 3px solid transparent;
+        border-radius: 0;
+        background: none;
+        min-width: 0;
+        padding-inline: 2px;
+        color: var(--quiet);
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    #phoneBar button[aria-pressed="true"] {
+        border-top-color: var(--yellow);
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    /* The button to generate is over the bar, in every pane */
+    .actions {
+        position: fixed;
+        inset: auto 0 calc(52px + env(safe-area-inset-bottom));
+    }
+
+    body[data-pane="settings"] main,
+    body:not([data-pane="history"]) #films > :not(#queueToggle),
+    body[data-pane="result"] #tabs,
+    body[data-pane="result"]:not([data-tab="canvas"]) #form > :is(.settings, #missing),
+    body[data-pane="history"] :is(#tabs, #form, main) {
+        display: none;
+    }
+}
+
+/* ---- the two buttons that give a finger the weight of the chosen words ---- */
+
+#weightBar {
+    position: fixed;
+    z-index: 8;
+    display: flex;
+    gap: 6px;
+}
+
+#weightBar button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--well);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+    font-size: 22px;
+    line-height: 1;
+}
+
+/* Two fingers of the viewer are its own: the page must not take them for its own zoom */
+#viewerStage {
+    touch-action: none;
+}
+
+/* The prompts take the room of their text, so that more of the settings is seen without scrolling */
+.settings textarea {
+    field-sizing: content;
+    min-height: 84px;
+    max-height: 38vh;
+}
+
+/* ---- seed with the size, stop only while there is something to stop ---- */
+
+#sizeRow > #seedField {
+    flex: 1.4;
+}
+
+#sizeFoot {
+    align-items: center;
+    justify-content: space-between;
+}
+
+#sizeFoot #size {
+    margin: 0;
+}
+
+#sizeFoot label.check {
+    flex: none;
+}
+
+#endless {
+    flex: none;
+}
+
+body:not(.running) #interrupt,
+body:not(.running) .actions .row:has(> #interrupt) {
+    display: none;
+}
+
+/* ---- the picture taken, large in the middle ---- */
+
+main > .sourceView {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 320px;
+    object-fit: contain;
+}
+
+body:not([data-tab="detail"]) #detailView,
+body:not([data-tab="i2i"]) #i2iView,
+body:not([data-tab="upscale"]) #upscaleView,
+body.show-result .sourceView,
+body:has(#compare:not([hidden])) .sourceView,
+body[data-tab="detail"] main:has(#spotsView:not([hidden])) #detailView {
+    display: none;
+}
+
+body[data-tab="detail"] main:has(#detailView:not([hidden])) #viewSwitch,
+body[data-tab="i2i"] main:has(#i2iView:not([hidden])) #viewSwitch,
+body[data-tab="upscale"] main:has(#upscaleView:not([hidden])) #viewSwitch {
+    display: flex;
+}
+
+body[data-tab="detail"]:not(.show-result) main:has(#detailView:not([hidden])) > :is(#result, #previewBox, #pictureActions),
+body[data-tab="i2i"]:not(.show-result) main:has(#i2iView:not([hidden])) > :is(#result, #previewBox, #pictureActions),
+body[data-tab="upscale"]:not(.show-result) main:has(#upscaleView:not([hidden])) > :is(#result, #previewBox, #pictureActions) {
+    display: none;
+}
+
+/* The brush of a mask has no colour to choose */
+#paintTools:has(input[value="mask"]:checked) :is(input[name="inpaintColor"], label:has(#paintPicker), label:has([name="inpaintAlpha"]), label:has([name="inpaintSoft"])) {
+    display: none;
+}
+
+#paintTools {
+    gap: 8px 10px;
+}
+
+#paintTools input[name="inpaintBrush"] {
+    width: 80px;
+}
+
+#paintTools label.check:has([type="radio"]) {
+    min-width: 60px;
+}
+
+#paintTools button {
+    padding-inline: 8px;
+}
+
+/* ---- wide screen: the pages of text and cards take the middle too ---- */
+
+@media (min-width: 1101px) {
+    :is(#detailPreview, #i2iPreview, #upscalePreview) {
+        display: none;
+    }
+
+    body:is([data-tab="lists"], [data-tab="characters"], [data-tab="file"], [data-tab="caption"], [data-tab="enhance"]):not(:has(#check:not([hidden]))) {
+        grid-template-rows: minmax(0, 1fr) auto;
+
+        & > #tabs, & > #films {
+            grid-row: 1 / -1;
+        }
+
+        & > #form {
+            grid-column: 2 / 4;
+            grid-row: 1;
+        }
+
+        & > main {
+            grid-column: 2 / 4;
+            grid-row: 2;
+            padding-block: 4px;
+            gap: 4px;
+        }
+
+        & > main > :not(#status, #progress) {
+            display: none;
+        }
+
+        & > .resize[data-resize="form"] {
+            display: none;
+        }
+
+        #form .settings > .tab,
+        #form > .actions {
+            width: 100%;
+            max-width: 1100px;
+            margin-inline: auto;
+        }
+
+        #form > .actions .row {
+            max-width: 420px;
+        }
+    }
+
+    /* Two columns: what is chosen on the left, what is read or written on the right */
+    body:is([data-tab="lists"], [data-tab="file"], [data-tab="caption"], [data-tab="enhance"]):where(:not(:has(#check:not([hidden])))) .settings > .tab:not([hidden]) {
+        display: grid;
+        grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+        grid-template-rows: repeat(14, max-content) 1fr;
+        align-content: start;
+        /* No gap between rows: the right column spans many, and empty ones must take no room */
+        gap: 0 24px;
+
+        & > * {
+            grid-column: 1;
+            margin-bottom: 10px;
+        }
+    }
+
+    body[data-tab="lists"] .settings > #tabLists:not([hidden]) > label:has(#listText),
+    body[data-tab="file"] .settings > #tabFile:not([hidden]) > #fileInfo,
+    body[data-tab="caption"] .settings > #tabCaption:not([hidden]) > label:has([name="captionResult"]),
+    body[data-tab="enhance"] .settings > #tabEnhance:not([hidden]) > #enhanceVariants {
+        grid-column: 2;
+        grid-row: 1 / span 14;
+    }
+
+    body[data-tab="lists"] #listText {
+        min-height: 60vh;
+    }
+
+    body[data-tab="file"] .settings > #tabFile:not([hidden]) > #fileButtons {
+        grid-column: 2;
+        grid-row: 15;
+    }
+
+    body[data-tab="caption"] .settings > #tabCaption:not([hidden]) > label:has([name="captionResult"]) + .row {
+        grid-column: 2;
+        grid-row: 15;
+        align-self: start;
+    }
+
+    body[data-tab="caption"] [name="captionResult"],
+    body[data-tab="enhance"] [name="enhanceResult"] {
+        field-sizing: fixed;
+        min-height: 45vh;
+    }
+
+    /* The variants and the chosen one, one under the other on the right */
+    body[data-tab="enhance"] .settings > #tabEnhance:not([hidden]) {
+        & > #enhanceVariants {
+            grid-row: 1;
+        }
+
+        & > label:has([name="enhanceResult"]) {
+            grid-column: 2;
+            grid-row: 1 / span 14;
+        }
+
+        /* With several variants their list is over the chosen one */
+        &:has(> #enhanceVariants:not([hidden])) > label:has([name="enhanceResult"]) {
+            grid-row: 2 / span 13;
+        }
+
+        & > #enhanceUse {
+            grid-column: 2;
+            grid-row: 15;
+            align-self: start;
+        }
+    }
+}

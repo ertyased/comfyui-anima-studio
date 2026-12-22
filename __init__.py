@@ -6,12 +6,13 @@ from pathlib import Path
 from aiohttp import web
 from server import PromptServer
 
-from . import detail, enhance_routes, library, preview_fix, regions, tagger
+from . import detail, enhance_routes, guard, library, preview_fix, regions, tagger
 from .components import routes as component_routes
 from .loralib import routes as lora_routes
 
 WEB = Path(__file__).parent / "web"
 preview_fix.install()
+guard.install(PromptServer.instance.app)
 
 
 @PromptServer.instance.routes.get("/anima-studio")

@@ -4,6 +4,7 @@
 // with `rect` the two points are opposite corners of a filled rectangle.
 
 import { fetchFile } from '../comfy/api.js';
+import { Fingers } from '../core/touch.js';
 
 const PINK = '#ff3399';
 
@@ -95,6 +96,9 @@ export function initPaint({
     // How the picture is shown within its frame: scale and shift in screen pixels
     let zoomed = { zoom: 1, x: 0, y: 0 };
     let panning = null;
+    // Two fingers size and move the picture; the second one takes back the stroke the first began
+    const fingers = new Fingers();
+    let pinching = null;
     let space = false;
     let shown = '';
     // Strokes taken back, to be given again
@@ -186,7 +190,28 @@ export function initPaint({
         cursor.hidden = mode() !== 'paint';
     }
 
+    function pinch() {
+        const { distance, x, y } = fingers.pair;
+        const box = stage.getBoundingClientRect();
+        const zoom = Math.min(10, Math.max(1, pinching.zoom * distance / pinching.distance));
+        const grown = zoom / pinching.zoom;
+        // The point between the fingers stays between them
+        look(zoom, x - box.left - (pinching.x0 - box.left - pinching.x) * grown, y - box.top - (pinching.y0 - box.top - pinching.y) * grown);
+    }
+
     canvas.addEventListener('pointerdown', (event) => {
+        if (fingers.down(event)) {
+            canvas.setPointerCapture(event.pointerId);
+            if (fingers.count === 2) {
+                const begun = getStrokes().indexOf(stroke);
+                if (stroke && begun >= 0) getStrokes().splice(begun, 1);
+                stroke = null;
+                redraw();
+                const { distance, x, y } = fingers.pair;
+                pinching = { ...zoomed, distance, x0: x, y0: y };
+            }
+            if (fingers.count > 1) return;
+        }
         // The middle button, or the left one with Space held, moves the zoomed picture
         if (event.button === 1 || (event.button === 0 && (space || mode() === 'view'))) {
             event.preventDefault();
@@ -213,6 +238,10 @@ export function initPaint({
         redraw();
     });
     canvas.addEventListener('pointermove', (event) => {
+        if (fingers.move(event) && pinching && fingers.count >= 2) {
+            pinch();
+            return;
+        }
         showCursor(event);
         // A release that never came: a menu or another window took it
         if (!event.buttons) finish();
@@ -229,8 +258,13 @@ export function initPaint({
         stroke = null;
         onChange();
     };
-    canvas.addEventListener('pointerup', finish);
-    canvas.addEventListener('pointercancel', finish);
+    const lifted = (event) => {
+        fingers.up(event);
+        if (fingers.count < 2) pinching = null;
+        finish();
+    };
+    canvas.addEventListener('pointerup', lifted);
+    canvas.addEventListener('pointercancel', lifted);
     canvas.addEventListener('pointerleave', () => {
         cursor.hidden = true;
     });

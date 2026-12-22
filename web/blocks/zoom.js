@@ -1,5 +1,7 @@
 // The opened picture under the mouse: a click shows it pixel for pixel, the wheel sizes it,
-// an enlarged one is dragged about.
+// an enlarged one is dragged about. Two fingers size it on a touch screen.
+
+import { Fingers } from '../core/touch.js';
 
 const MAX = 4;
 const STEP = 1.2;
@@ -74,6 +76,24 @@ export function initZoom({ root, stage, image }) {
         drag = [clientX, clientY];
     });
     for (const end of ['pointerup', 'pointercancel']) image.addEventListener(end, () => { drag = null; });
+
+    // Two fingers size the picture about the point between them
+    const fingers = new Fingers();
+    let apart = 0;
+    stage.addEventListener('pointerdown', (event) => {
+        if (!fingers.down(event) || fingers.count !== 2) return;
+        // The two fingers are no drag and no click
+        drag = null;
+        dragged = true;
+        apart = fingers.pair.distance;
+    });
+    stage.addEventListener('pointermove', (event) => {
+        if (!fingers.move(event) || fingers.count < 2) return;
+        const { distance, x, y } = fingers.pair;
+        if (apart) size(distance / apart, { clientX: x, clientY: y });
+        apart = distance;
+    });
+    for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, (event) => fingers.up(event));
 
     return { reset };
 }

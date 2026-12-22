@@ -14,11 +14,14 @@ function showBar(studio) {
     toggle.setAttribute('aria-expanded', !hidden);
 }
 
+// On a phone one row of pages is all there is room for: one section is open at a time
+const narrow = () => Boolean(globalThis.matchMedia?.('(max-width: 700px)').matches);
+
 const sections = () => [...$('tabs').querySelectorAll('section')];
 
 // Shows the pages of the sections the user has left open; each one folds on its own
 function unfold(studio) {
-    const open = studio.values.sectionsOpen;
+    const open = narrow() ? studio.values.sectionsOpen.slice(-1) : studio.values.sectionsOpen;
     sections().forEach((section, index) => {
         section.classList.toggle('open', open.includes(index));
         section.querySelector('.section-name').setAttribute('aria-expanded', open.includes(index));
@@ -28,7 +31,7 @@ function unfold(studio) {
 // A section stays open or shut as it was left; only the one of the page now shown opens by itself
 function setOpen(studio, section, on) {
     const index = sections().indexOf(section);
-    const open = studio.values.sectionsOpen.filter((i) => i !== index);
+    const open = narrow() ? [] : studio.values.sectionsOpen.filter((i) => i !== index);
     if (on) open.push(index);
     studio.values.sectionsOpen = open;
     unfold(studio);
