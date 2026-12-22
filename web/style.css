@@ -1508,7 +1508,7 @@ body.blur-adult .blurred {
 
 /* The card of a LoRA in a window of its own */
 .lora-dialog {
-    width: min(480px, 94vw);
+    width: min(1000px, 94vw);
     max-height: 92vh;
     padding: 0;
     background: var(--panel);
@@ -1943,9 +1943,19 @@ body:has(#compare:not([hidden])) main > :is(#result, #previewBox) {
     gap: 4px;
 }
 
-/* Scrolled from its left edge */
+/* Enlarged, the pictures are scrolled about; the slider would not match them, so the
+   border is dragged on the picture only */
 #compareBox.full {
-    align-self: flex-start;
+    align-self: stretch;
+}
+
+#compareBox.full #compareScroll {
+    max-height: calc(100vh - var(--below));
+    overflow: auto;
+}
+
+#compareBox.full #compareSlider {
+    display: none;
 }
 
 /* The ends of the track are those of the picture */
@@ -2380,17 +2390,82 @@ body[data-tab="library"] main {
     overflow-wrap: anywhere;
 }
 
-.card-panel > .lora-preview {
-    flex: none;
-    align-self: center;
+.card-panel {
+    container-type: inline-size;
+}
+
+.card-body,
+.card-show,
+.card-side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+@container (min-width: 640px) {
+    .card-body {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 16px;
+    }
+}
+
+.card-stage {
+    display: flex;
+    justify-content: center;
+}
+
+.card-stage > * {
     max-width: 100%;
-    max-height: 360px;
+    max-height: min(560px, 62vh);
     object-fit: contain;
 }
 
-.card-panel > .lora-preview.none {
+.card-stage > .lora-preview.none {
     width: 200px;
     height: 240px;
+}
+
+.card-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    flex: none;
+}
+
+.card-strip button {
+    flex: none;
+    width: 54px;
+    height: 74px;
+    padding: 0;
+    overflow: hidden;
+}
+
+.card-strip :is(img, video) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.card-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.card-words button {
+    padding: 3px 10px;
+    border-radius: 99px;
+}
+
+.card-wide {
+    margin-left: auto;
+}
+
+.lora-dialog .card-wide {
+    display: none;
 }
 
 .card-panel p {
@@ -2433,11 +2508,6 @@ body[data-tab="library"] main {
     margin-bottom: 14px;
 }
 
-.card-example :is(img, video) {
-    max-width: 100%;
-    max-height: 300px;
-    align-self: start;
-}
 
 .card-example p {
     max-height: 8em;

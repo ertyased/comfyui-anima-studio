@@ -57,12 +57,13 @@ def route(method, path):
 
 @route("get", "")
 async def components(query):
-    return {"items": catalog.overview(listing), "jobs": list(fetch.jobs.values())}
+    return {"items": catalog.overview(listing, folders), "jobs": list(fetch.jobs.values())}
 
 
 @route("post", "/download")
 async def download(asked):
-    fetch.start(str(asked["id"]), folders, listing)
+    chosen = asked.get("folder")
+    fetch.start(str(asked["id"]), folders, listing, chosen=None if chosen is None else int(chosen))
 
 
 @route("post", "/cancel")

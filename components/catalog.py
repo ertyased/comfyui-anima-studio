@@ -117,6 +117,8 @@ def is_present(component, listing):
     return component.file in names or bool(component.like and any(re.search(component.like, name, re.I) for name in names))
 
 
-def overview(listing):
-    """Every component as the page sees it, with whether it is already in place."""
-    return [{**asdict(each), "url": None, "parts": None, "present": is_present(each, listing)} for each in CATALOG]
+def overview(listing, folders):
+    """Every component as the page sees it, with whether it is already in place and, where
+    ComfyUI reads its kind from several folders, which those are."""
+    return [{**asdict(each), "url": None, "parts": None, "present": is_present(each, listing),
+             "folders": paths if len(paths := folders(each.folder)) > 1 else []} for each in CATALOG]

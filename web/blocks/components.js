@@ -34,6 +34,8 @@ export class Components {
     // Something was downloaded: ComfyUI lists it, but the page has not asked yet
     #arrived = false;
     #seenBusy = false;
+    // The folder chosen for a download, by its place in the list, by the id of the component
+    #folders = new Map();
     // Told after each look at the files
     watchers = [];
 
@@ -82,7 +84,7 @@ export class Components {
 
     async start(id) {
         try {
-            await componentServer.download(id);
+            await componentServer.download(id, this.#folders.get(id));
         } catch (error) {
             this.studio.status(error.message);
         }
@@ -141,6 +143,9 @@ export class Components {
             const get = element('button', { type: 'button', textContent: t('components.get') });
             get.addEventListener('click', () => this.start(item.id));
             row.append(get);
+            if (item.folders?.length) row.append(this.#folderChoice(item));
+            const own = this.#ownFile(item);
+            if (own) row.append(own);
         } else if (state === 'loading') {
             const stop = element('button', { type: 'button', textContent: t('common.cancel') });
             stop.addEventListener('click', async () => {
@@ -150,6 +155,30 @@ export class Components {
             row.append(stop);
         }
         return row;
+    }
+
+    #folderChoice(item) {
+        const named = item.folders.findIndex((path) => path.split(/[\\/]/).pop() === item.folder);
+        const select = element('select', { className: 'component-folder', title: t('components.folder') });
+        select.append(...item.folders.map((path, index) => element('option', { value: index, textContent: path })));
+        select.value = this.#folders.get(item.id) ?? Math.max(named, 0);
+        select.addEventListener('change', () => this.#folders.set(item.id, Number(select.value)));
+        return select;
+    }
+
+    // The encoder and the VAE may be there under another name: one of the settings' lists
+    #ownFile(item) {
+        const field = this.studio.fields[{ encoder: 'clipModel', vae: 'vaeModel' }[item.role]];
+        const files = [...field?.options ?? []].filter((option) => option.value);
+        if (!files.length) return null;
+        const select = element('select', { className: 'component-own' });
+        select.append(element('option', { value: '', textContent: t('components.own') }),
+            ...files.map((option) => element('option', { value: option.value, textContent: option.value })));
+        select.addEventListener('change', () => {
+            field.value = select.value;
+            for (const type of ['input', 'change']) field.dispatchEvent(new Event(type, { bubbles: true }));
+        });
+        return select;
     }
 
     #drawNotice() {

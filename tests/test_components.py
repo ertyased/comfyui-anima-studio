@@ -93,10 +93,19 @@ class ComponentsTest(unittest.IsolatedAsyncioTestCase):
         await asyncio.gather(*tasks, *self.cancelled, return_exceptions=True)
 
     def test_the_list_says_what_is_in_place(self):
-        self.assertFalse(catalog.overview(self.listing)[0]["present"])
+        self.assertFalse(catalog.overview(self.listing, lambda kind: [])[0]["present"])
         self.present = ["sub\\qwen_image_vae.safetensors"]
-        self.assertTrue(catalog.overview(self.listing)[0]["present"])
-        self.assertIsNone(catalog.overview(self.listing)[0]["url"])
+        self.assertTrue(catalog.overview(self.listing, lambda kind: [])[0]["present"])
+        self.assertIsNone(catalog.overview(self.listing, lambda kind: [])[0]["url"])
+
+    def test_a_chosen_folder_is_taken_by_its_place_in_the_list(self):
+        vae = catalog.by_id("vae")
+        folders = lambda kind: ["/a/vae", "/b/more"]
+        self.assertEqual(fetch.target_of(vae, folders, 1), Path("/b/more") / vae.file)
+        self.assertEqual(fetch.target_of(vae, folders), Path("/a/vae") / vae.file)
+        for wrong in (2, -1):
+            with self.assertRaises(catalog_refused()):
+                fetch.target_of(vae, folders, wrong)
 
     def test_another_file_of_the_kind_is_as_good(self):
         model = dataclasses.replace(catalog.CATALOG[0], like="anima")

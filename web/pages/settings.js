@@ -29,6 +29,10 @@ export class SettingsPage {
     mount() {
         const { fields } = this.studio;
         for (const name of ['clipModel', 'vaeModel']) fields[name].addEventListener('change', () => this.studio.components.redraw());
+        $('freeMemory').addEventListener('click', async () => {
+            const { ok } = await this.studio.api.post('/free', { unload_models: true, free_memory: true });
+            $('freeState').textContent = t(ok ? 'settings.freed' : 'net.restart');
+        });
         fields.allModels.addEventListener('change', () => {
             this.values.allModels = fields.allModels.checked;
             this.studio.page('generate').showModels();

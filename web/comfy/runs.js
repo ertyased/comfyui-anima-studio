@@ -125,6 +125,13 @@ export class Runs {
         await this.takeBack(await this.#idsOf(() => true));
     }
 
+    // The run of this page that is being drawn, undefined without one
+    async drawn() {
+        const { queue_running } = await this.api.queue();
+        const own = new Set(await this.#idsOf(() => true));
+        return queue_running.find((item) => own.has(item[1]))?.[1];
+    }
+
     // Takes a finished run from ComfyUI; false while ComfyUI has no result for it
     async #finish(id) {
         const history = await this.api.history(id);

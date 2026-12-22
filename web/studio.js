@@ -262,6 +262,10 @@ export class Studio {
             this.form.element.requestSubmit();
         });
         $('interrupt').addEventListener('click', () => this.reports.stop());
+        $('interruptOne').addEventListener('click', async () => {
+            const id = await this.runs.drawn();
+            if (id) await this.reports.skip(id);
+        });
         this.#panes();
         // It stands in the queue, outside the form that saves the rest
         this.fields.notify.addEventListener('change', () => {

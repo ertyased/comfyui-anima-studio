@@ -35,6 +35,7 @@ export class LibraryPage extends Page {
 
     mount() {
         this.#card = new LoraCard(this.studio, $('loraCard'), {
+            onEnlarge: (name) => this.windowCard(name),
             // The card may have moved the LoRA, which changes what the folders hold
             onChanged: () => this.#loadFolders(),
             onClose: () => {

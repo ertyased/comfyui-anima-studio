@@ -7,6 +7,6 @@ const { get, post } = requests('/anima-studio/components');
 export const componentServer = {
     // { items: [{ id, role, file, size, required, present }], jobs: [{ id, state, done, total, error }] }
     list: () => get(''),
-    download: (id) => post('/download', { id }),
+    download: (id, folder) => post('/download', { id, folder }),
     cancel: (id) => post('/cancel', { id }),
 };

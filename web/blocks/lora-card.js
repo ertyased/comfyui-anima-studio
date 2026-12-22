@@ -7,6 +7,7 @@ import { confirmed } from '../core/confirm.js';
 import { button, element, readAsData } from '../core/dom.js';
 import { repoint } from '../data/lora-list.js';
 import { withoutTags } from '../data/meta.js';
+import { hasWord, toggleWord } from '../data/prompt.js';
 import { t } from '../i18n/index.js';
 
 const MY_PICTURES = 12;
@@ -38,9 +39,10 @@ export class LoraCard {
     // Counts the shows, so that a late answer does not replace a newer card
     #shows = 0;
 
-    // `onChanged` is told after anything about the LoRAs has changed, `onClose` on ✕
-    constructor(studio, root, { onChanged = () => {}, onClose }) {
-        Object.assign(this, { studio, root, onChanged, onClose });
+    // `onChanged` is told after anything about the LoRAs has changed, `onClose` on ✕, and
+    // `onEnlarge`, where there is one, opens the card in a window
+    constructor(studio, root, { onChanged = () => {}, onClose, onEnlarge }) {
+        Object.assign(this, { studio, root, onChanged, onClose, onEnlarge });
         root.classList.add('card-panel');
     }
 
@@ -141,6 +143,12 @@ export class LoraCard {
         close.title = t('common.close');
         const head = element('header');
         head.append(element('h2', { textContent: card.title }), close);
+        if (this.onEnlarge) {
+            const enlarge = button('⤢', () => this.onEnlarge(card.name));
+            enlarge.title = t('card.enlarge');
+            enlarge.className = 'card-wide';
+            close.before(enlarge);
+        }
 
         const use = button('', () => {
             this.#toggleGeneration();
@@ -176,19 +184,42 @@ export class LoraCard {
         const meta = element('p', { className: 'hint', textContent: about.join(', ') });
         if (card.link) meta.append(' ', element('a', { href: card.link, target: '_blank', rel: 'noreferrer', textContent: t('card.civitai') }));
 
-        this.root.replaceChildren(
-            head,
-            studio.lora.preview(card),
-            ...(card.preview ? [] : [this.#pick()]),
+        const show = element('div', { className: 'card-show' });
+        show.append(...this.#viewer());
+        const side = element('div', { className: 'card-side' });
+        side.append(
             row(use, compare, favorite),
+            ...this.#words(),
             meta,
             element('p', { className: 'card-note', role: 'status' }),
             this.#editing(),
-            this.#examples(),
             this.#myPictures(),
             this.#description(),
             this.#fileActions(),
         );
+        // Side by side where there is room for it, one under the other otherwise
+        const body = element('div', { className: 'card-body' });
+        body.append(show, side);
+        this.root.replaceChildren(head, body);
+    }
+
+    // The trigger words, each put into the prompt or taken out of it by a press
+    #words() {
+        const { studio } = this;
+        const { words } = this.#card;
+        if (!words.length) return [];
+        const list = element('div', { className: 'card-words' });
+        list.append(...words.map((word) => {
+            const chip = button(word, () => {
+                studio.fields.prompt.value = toggleWord(studio.fields.prompt.value, word);
+                studio.save();
+                chip.setAttribute('aria-pressed', hasWord(studio.fields.prompt.value, word));
+            });
+            chip.setAttribute('aria-pressed', hasWord(studio.fields.prompt.value, word));
+            chip.title = t('card.wordToPrompt');
+            return chip;
+        }));
+        return [list];
     }
 
     // Without a preview the way to one is offered right under the empty place
@@ -242,34 +273,58 @@ export class LoraCard {
         return block;
     }
 
-    #examples() {
-        const examples = this.#card.examples.filter((example) => example.prompt || example.url);
-        const list = element('div', { className: 'card-examples' });
-        // Pictures come from Civitai, so they are asked for only on a press
-        const pictures = button(t('card.showPictures'), () => {
-            pictures.remove();
-            for (const [index, item] of [...list.children].entries()) {
-                const { url, video, nsfwLevel } = examples[index];
-                if (!url.startsWith('https://')) continue;
-                const media = element(video ? 'video' : 'img', { src: url, ...(video && { controls: true }) });
-                media.classList.toggle('blurred', studio.lora.blurred(nsfwLevel));
-                item.prepend(media);
-            }
-        });
+    // The preview and the examples: one large, the rest in a strip under it with the
+    // prompt and settings of the chosen one. Pictures come from Civitai, so they are asked
+    // for only on a press
+    #viewer() {
+        const card = this.#card;
         const { studio } = this;
-        list.append(...examples.map((example) => {
-            const item = element('div', { className: 'card-example' });
-            if (example.prompt) {
+        const examples = card.examples.filter((example) => example.prompt || example.url);
+        const own = studio.lora.preview(card);
+        const stage = element('div', { className: 'card-stage' });
+        const about = element('div', { className: 'card-example' });
+        const strip = element('div', { className: 'card-strip' });
+        let shown = false;
+        let chosen = -1;
+        const media = (example, properties) => {
+            const made = element(example.video ? 'video' : 'img', { src: example.url, ...properties });
+            made.classList.toggle('blurred', studio.lora.blurred(example.nsfwLevel));
+            return made;
+        };
+        const pictured = (example) => shown && example.url.startsWith('https://');
+        const choose = (index) => {
+            chosen = index;
+            const example = examples[index];
+            stage.replaceChildren(example && pictured(example) ? media(example, example.video ? { controls: true } : {}) : own);
+            about.replaceChildren();
+            if (example?.prompt) {
                 const details = [example.seed && `seed ${example.seed}`, example.steps && t('card.exampleSteps', { n: example.steps }), example.cfg && `CFG ${example.cfg}`, example.sampler];
-                item.append(
+                about.append(
                     element('p', { textContent: example.prompt }),
                     element('small', { textContent: details.filter(Boolean).join(', ') }),
                     button(t('card.takePrompt'), () => this.#take(example)),
                 );
             }
-            return item;
-        }));
-        return fold(t('card.examples', { count: examples.length }), ...(examples.length ? [pictures, list] : [element('p', { className: 'hint', textContent: t('card.noExamples') })]));
+            for (const [at, thumb] of [...strip.children].entries()) thumb.setAttribute('aria-pressed', at === chosen);
+        };
+        const draw = () => {
+            strip.replaceChildren(...examples.map((example, index) => {
+                const thumb = button(pictured(example) ? '' : String(index + 1), () => choose(chosen === index ? -1 : index));
+                if (pictured(example)) thumb.append(media(example, { loading: 'lazy' }));
+                return thumb;
+            }));
+            choose(chosen);
+        };
+        draw();
+        const parts = [stage, ...(card.preview ? [] : [this.#pick()])];
+        if (!examples.length) return [...parts, element('p', { className: 'hint', textContent: t('card.noExamples') })];
+        const count = element('p', { className: 'hint', textContent: t('card.examples', { count: examples.length }) });
+        const pictures = button(t('card.showPictures'), () => {
+            pictures.remove();
+            shown = true;
+            draw();
+        });
+        return [...parts, count, ...(examples.some((example) => example.url) ? [pictures] : []), strip, about];
     }
 
     // The pictures of this LoRA from the gallery and from the last comparing; one pressed

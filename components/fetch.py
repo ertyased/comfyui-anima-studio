@@ -22,12 +22,17 @@ numbers = itertools.count(1)
 turn = None
 
 
-def target_of(component, folders):
-    """Where a file goes: the folder named after its kind, or else the first one ComfyUI reads.
-    The first one of `diffusion_models` is the old `unet`."""
+def target_of(component, folders, chosen=None):
+    """Where a file goes: the folder the user has chosen, by its place in the list of those
+    ComfyUI reads, or else the one named after its kind, or else the first. The first one of
+    `diffusion_models` is the old `unet`."""
     paths = folders(component.folder)
     if not paths:
         raise Refused("server.noFolder", folder=component.folder)
+    if chosen is not None:
+        if not 0 <= chosen < len(paths):
+            raise Refused("server.noFolder", folder=component.folder)
+        return Path(paths[chosen]) / component.file
     named = next((path for path in paths if Path(path).name == component.folder), paths[0])
     return Path(named) / component.file
 
@@ -111,7 +116,7 @@ async def run(component, target, session=aiohttp.ClientSession):
         tasks.pop(component.id, None)
 
 
-def start(component_id, folders, listing, session=aiohttp.ClientSession):
+def start(component_id, folders, listing, session=aiohttp.ClientSession, chosen=None):
     """Queues the download of a component of the list."""
     global turn
     component = catalog.by_id(component_id)
@@ -121,7 +126,7 @@ def start(component_id, folders, listing, session=aiohttp.ClientSession):
         raise Refused("server.fileExists", name=component.file)
     if component_id in tasks:
         raise Refused("server.alreadyLoading")
-    target = target_of(component, folders)
+    target = target_of(component, folders, chosen)
     jobs[component_id] = {"id": component_id, "number": next(numbers), "done": 0, "total": component.size,
                           "state": "waiting", "error": "", "errorParams": {}}
     turn = turn or asyncio.Lock()

@@ -682,6 +682,8 @@
                 <label><span data-i18n="settings.clip"></span><select name="clipModel"></select></label>
                 <label><span data-i18n="settings.vae"></span><select name="vaeModel"></select></label>
                 <label class="check"><input type="checkbox" name="allModels"> <span data-i18n="settings.allModels"></span></label>
+                <button type="button" id="freeMemory" data-i18n="settings.free" data-i18n-title="settings.freeHint"></button>
+                <p class="hint" id="freeState" role="status"></p>
             </fieldset>
             <fieldset>
                 <legend data-i18n="tags.title"></legend>
@@ -734,6 +736,7 @@
                 <button type="button" id="endless" aria-pressed="false" data-i18n-title="endless.hint" data-i18n="endless.start"></button>
             </div>
             <div class="row">
+                <button type="button" id="interruptOne" data-i18n="gen.stopOne" data-i18n-title="preview.stopHint"></button>
                 <button type="button" id="interrupt" data-i18n="gen.stopAll"></button>
             </div>
         </div>
@@ -871,11 +874,13 @@
         </section>
         <div id="compare" hidden>
             <div id="compareBox">
+                <div id="compareScroll">
                 <div id="compareStage">
                     <img id="compareBefore" data-i18n-alt="compare.beforeAlt" draggable="false">
                     <img id="compareAfter" data-i18n-alt="compare.afterAlt" draggable="false">
                     <b data-i18n="compare.before"></b>
                     <b data-i18n="compare.after"></b>
+                </div>
                 </div>
                 <input type="range" id="compareSlider" min="0" max="100" step="0.5" data-i18n-label="compare.slider">
             </div>
