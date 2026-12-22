@@ -37,6 +37,7 @@ import { InpaintPage } from './pages/inpaint.js';
 import { LibraryPage } from './pages/library.js';
 import { ListsPage } from './pages/lists.js';
 import { LoraPage } from './pages/lora.js';
+import { ScenePage } from './pages/scene.js';
 import { SettingsPage } from './pages/settings.js';
 import { UpscalePage } from './pages/upscale.js';
 import { I2iPage } from './pages/i2i.js';
@@ -79,7 +80,7 @@ export class Studio {
         this.viewer = null;
         this.characterCards = new CharacterCards(this);
         this.pages = [
-            new GeneratePage(this), new CanvasPage(this), new I2iPage(this), new UpscalePage(this), new DetailPage(this), new InpaintPage(this),
+            new GeneratePage(this), new ScenePage(this), new CanvasPage(this), new I2iPage(this), new UpscalePage(this), new DetailPage(this), new InpaintPage(this),
             new CaptionPage(this), new EnhancePage(this), new FilePage(this), new ListsPage(this), new CharactersPage(this), new LibraryPage(this),
             new LoraPage(this),
         ];
@@ -130,10 +131,10 @@ export class Studio {
     // The settings of one run with its templates filled in. A fixed seed always picks the
     // same; with a random one the picks are dealt like cards, so that none comes in a streak.
     // Lists taken in order move on only for the fields of `moves`
-    fill(seed, moves = []) {
+    fill(seed, moves = [], values = this.values) {
         const decks = this.fields.randomSeed.checked ? JSON.parse(localStorage.getItem(DECKS)) ?? {} : undefined;
         const order = { at: this.orderAt(), moves };
-        const filled = expandSettings(this.values, this.lists, seed, decks, order);
+        const filled = expandSettings(values, this.lists, seed, decks, order);
         if (decks) localStorage.setItem(DECKS, JSON.stringify(decks));
         if (moves.length) localStorage.setItem(ORDER, JSON.stringify(order.at));
         return filled;

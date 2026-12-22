@@ -43,6 +43,8 @@ The bar on the left has sections; a name opens or shuts its pages, and several m
   **Regional Prompter**: draw boxes and write what is in each; the detailer and the upscale that
   run after it keep to the boxes too. **Character reference**: draws the
   character of a picture, or two of two, in a new scene, by one of three node packs of your choice.
+- **Scene**: place 3D mannequins and simple things, give each its own text, and the picture is drawn
+  after them ([more below](#scene)).
 - **Canvas**: one picture worked on in steps. Redraw what is painted (the mask can also be
   chosen by words), a rectangle or the whole picture, draw from a colour sketch (over a picture
   or on a white sheet), extend the frame, redraw faces and hands. Every step gives variants to
@@ -74,6 +76,30 @@ the studio share the settings. Ctrl+Enter starts the open page, Ctrl+V pastes a 
 
 ![The canvas: one picture worked on in steps](docs/images/canvas.en.webp)
 
+## Scene
+
+![The scene tab: three mannequins in a frame, each with its own text](docs/images/scene.en.webp)
+
+A small 3D editor for pictures with several characters. Put mannequins on the floor and write for
+each who it is, what it wears and what it does; the background has a text of its own. The picture
+is drawn after the places, sizes and poses, up to the frame.
+
+- Ready poses, joints that can be bent by hand, and your own saved poses. Figures turn and tip,
+  the head and the eyes turn, the shoulders can be made wider or narrower.
+- Boxes and balls for simple things.
+- The camera looks from the front, the side, above or below.
+- The frame is moved and pulled into any shape; one press frames the whole, to the knees, to the
+  waist or a portrait.
+- *Weight of the scheme* and *Hold the scheme up to* set how strictly the picture follows.
+- Templates such as `{red|blue}` and your lists work in every text of the scene.
+
+It needs the ComfyUI-Anima-LLLite nodes and `anima_regional_4335.safetensors` (51 MB, by
+[toyxyz](https://huggingface.co/toyxyz/Anima_ControlNet-LLLite), non-commercial), which the studio
+downloads from its list of components.
+
+What the silhouette cannot show, such as a figure seen from the back, is said to the model in
+words. Figures that cover each other much still run together, and a second seed is often worth it.
+
 ## What each feature needs
 
 Only ComfyUI and the Anima files are required. A page or block that misses something says so.
@@ -85,6 +111,7 @@ The model files below, except the VACE weights and the describer, can be downloa
 | --- | --- |
 | Sharper preview while drawing (off by default, makes generation slower) | `lighttaew2_1.safetensors` from [lightx2v/Autoencoders](https://huggingface.co/lightx2v/Autoencoders) in `models/vae_approx`. ComfyUI shows this preview dark and striped; the studio corrects it, for every such preview of ComfyUI |
 | ControlNet | ComfyUI-Anima-LLLite nodes and Anima LLLite weights |
+| Scene | ComfyUI-Anima-LLLite nodes and `anima_regional_4335.safetensors` from [toyxyz/Anima_ControlNet-LLLite](https://huggingface.co/toyxyz/Anima_ControlNet-LLLite) in `models/controlnet` (non-commercial) |
 | Regional Prompter: rectangles with a text each, drawn inside them | nothing |
 | Character reference | [ComfyUI-Anima-Ref-Adapter](https://github.com/ElectronGirl/ComfyUI-Anima-Ref-Adapter) nodes and `anima_ref_adapter_v2_r64.safetensors` from [ElectronGirl/anima-ref-adapter](https://huggingface.co/ElectronGirl/anima-ref-adapter) in `models/loras` (the weights are non-commercial) |
 | Character reference by SnapRef, chosen in the block | [SnapRef](https://github.com/ArcAnima/SnapRef) nodes and `snapref_v3.safetensors` from [0ppxnhximxr/snapref-v3](https://huggingface.co/0ppxnhximxr/snapref-v3) in `models/loras` (the weights are non-commercial) |

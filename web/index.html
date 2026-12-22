@@ -18,6 +18,7 @@
             <button type="button" class="section-name" data-i18n="nav.generation"></button>
             <div>
                 <button type="button" data-tab="generate" data-i18n="nav.generation"></button>
+                <button type="button" data-tab="scene" data-i18n="nav.scene"></button>
                 <button type="button" data-tab="canvas" data-i18n="nav.canvas"></button>
                 <button type="button" data-tab="detail" data-i18n="nav.detail"></button>
                 <button type="button" data-tab="inpaint" data-i18n="nav.inpaint"></button>
@@ -266,6 +267,52 @@
                 <p class="hint" data-i18n="grid.hint"></p>
             </details>
         </details>
+        </div>
+        <div class="tab" id="tabScene" hidden>
+            <p class="notice" id="sceneMissing" hidden></p>
+            <label><span data-i18n="scene.common"></span><textarea name="sceneCommon" rows="3"></textarea></label>
+            <label><span><span data-i18n="scene.shape"></span> <span class="hint" id="sceneSize"></span></span><select id="sceneRatio"><option value="" data-i18n="scene.shapeFree"></option><option>3:2</option><option>16:9</option><option>4:3</option><option>1:1</option><option>3:4</option><option>2:3</option></select></label>
+            <label><span><span data-i18n="scene.strength"></span> <span class="hint" id="sceneStrengthValue"></span></span><input type="range" id="sceneStrength" min="0" max="1.5" step="0.05"></label>
+            <label><span><span data-i18n="scene.end"></span> <span class="hint" id="sceneEndValue"></span></span><input type="range" id="sceneEnd" min="0.05" max="1" step="0.05"></label>
+            <p class="hint" id="sceneGuideNote"></p>
+            <b data-i18n="scene.mannequins"></b>
+            <div class="scene-buttons">
+                <button type="button" data-scene-pose="stand" data-i18n="scene.pose.stand"></button>
+                <button type="button" data-scene-pose="wave" data-i18n="scene.pose.wave"></button>
+                <button type="button" data-scene-pose="sit" data-i18n="scene.pose.sit"></button>
+                <button type="button" data-scene-pose="point" data-i18n="scene.pose.point"></button>
+                <button type="button" data-scene-pose="crossed" data-i18n="scene.pose.crossed"></button>
+                <button type="button" data-scene-pose="reach" data-i18n="scene.pose.reach"></button>
+                <button type="button" data-scene-thing="box" data-i18n="scene.kind.box"></button>
+                <button type="button" data-scene-thing="ball" data-i18n="scene.kind.ball"></button>
+            </div>
+            <div class="scene-buttons" id="scenePoses"></div>
+            <p class="hint" id="sceneEmpty" data-i18n="scene.empty"></p>
+            <div id="sceneList"></div>
+            <div id="sceneProps" hidden>
+                <div id="sceneCardRow" hidden><select id="sceneCard"></select></div>
+                <label><span data-i18n="scene.text"></span><textarea id="sceneText" rows="3" data-i18n-placeholder="scene.textHint"></textarea></label>
+                <label id="sceneActionRow"><span data-i18n="scene.action"></span><input type="text" id="sceneAction" data-i18n-placeholder="scene.actionHint"></label>
+                <p class="hint scene-bent" id="sceneBent" data-i18n="scene.bent" hidden></p>
+                <p class="hint" id="sceneTold"></p>
+                <label><span data-i18n="scene.turn"></span><input type="range" id="sceneTurn" min="-180" max="180" step="5"></label>
+                <label><span data-i18n="scene.lean"></span><input type="range" id="sceneLean" min="-90" max="90" step="5"></label>
+                <label><span data-i18n="scene.tilt"></span><input type="range" id="sceneTilt" min="-90" max="90" step="5"></label>
+                <label><span data-i18n="scene.size"></span><input type="range" id="sceneScale" min="0.2" max="1.8" step="0.05"></label>
+                <label id="sceneShouldersRow"><span data-i18n="scene.shoulders"></span><input type="range" id="sceneShoulders" min="0.1" max="0.32" step="0.005"></label>
+                <div class="scene-buttons">
+                    <button type="button" id="sceneNearer" data-i18n="scene.nearer"></button>
+                    <button type="button" id="sceneFarther" data-i18n="scene.farther"></button>
+                    <button type="button" id="sceneFlip" data-i18n="scene.flip"></button>
+                    <button type="button" id="sceneCopy" data-i18n="scene.copy"></button>
+                    <button type="button" id="sceneDelete" data-i18n="common.delete"></button>
+                </div>
+                <div class="row" id="scenePoseRow">
+                    <input type="text" id="scenePoseName" maxlength="40" data-i18n-placeholder="scene.poseName" data-i18n-label="scene.poseName">
+                    <button type="button" id="sceneKeep" data-i18n="scene.keep"></button>
+                </div>
+            </div>
+            <details class="help"><summary data-i18n="common.how"></summary><p class="hint" data-i18n="scene.hint"></p></details>
         </div>
         <div class="tab" id="tabI2i" hidden>
             <label class="drop" id="i2iDrop"><span data-i18n="image.dropPaste"></span><b data-i18n="image.choose"></b>
@@ -747,6 +794,26 @@
             <button type="button" id="viewResult" aria-pressed="false" data-i18n="stage.result"></button>
         </div>
         <div id="spotsView" hidden><img id="spotsPicture" alt=""></div>
+        <section id="sceneView">
+            <div class="scene-buttons">
+                <button type="button" data-scene-view="front" data-i18n="scene.view.front"></button>
+                <button type="button" data-scene-view="side" data-i18n="scene.view.side"></button>
+                <button type="button" data-scene-view="above" data-i18n="scene.view.above"></button>
+                <button type="button" data-scene-view="below" data-i18n="scene.view.below"></button>
+                <button type="button" id="sceneMapShow" aria-pressed="false" data-i18n="scene.map"></button>
+                <button type="button" id="sceneWide" aria-pressed="false" data-i18n="scene.wide" data-i18n-title="scene.wideHint"></button>
+            </div>
+            <div class="scene-buttons">
+                <span data-i18n="scene.frame"></span>
+                <button type="button" data-scene-frame="full" data-i18n="scene.frame.full"></button>
+                <button type="button" data-scene-frame="cowboy" data-i18n="scene.frame.cowboy"></button>
+                <button type="button" data-scene-frame="upper" data-i18n="scene.frame.upper"></button>
+                <button type="button" data-scene-frame="portrait" data-i18n="scene.frame.portrait"></button>
+                <button type="button" id="sceneCentre" data-i18n="scene.centre" data-i18n-title="scene.centreHint"></button>
+            </div>
+            <svg id="sceneStage" viewBox="0 0 1248 832"></svg>
+            <div id="sceneWarn" role="status"></div>
+        </section>
         <section id="canvasView">
             <div id="canvasTop">
                 <span class="bar-group">

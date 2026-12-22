@@ -649,6 +649,21 @@ test('leaves a list in order where it is for fields that do not move it', () => 
     assert.equal(expandSettings({ prompt: '{>scenes}' }, lists, 1, undefined, { at: { scenes: 4 } }).prompt, 'cafe');
 });
 
+test('fills the templates of a scene and of everything that stands in it', () => {
+    const lists = { scenes: 'cafe\npark', hair: 'red hair' };
+    const order = { at: {}, moves: ['sceneCommon', 'sceneItems'] };
+    const items = [{ kind: 'figure', text: '1girl, {hair}', action: '{>scenes} pose' }, { kind: 'box', text: '{>scenes} bench' }];
+    const settings = { prompt: '', negative: '', sceneCommon: '{>scenes}, {day|day}', sceneItems: items };
+    const [first, second] = [1, 2].map((seed) => expandSettings(settings, lists, seed, undefined, order));
+    assert.equal(first.sceneCommon, 'cafe, day');
+    assert.deepEqual(first.sceneItems.map((item) => item.text), ['1girl, red hair', 'cafe bench']);
+    assert.equal(first.sceneItems[0].action, 'cafe pose');
+    // The list moves on once for a run, and what is kept stays as written
+    assert.equal(second.sceneCommon, 'park, day');
+    assert.equal(items[0].text, '1girl, {hair}');
+    assert.equal(first.sceneItems[0].kind, 'figure');
+});
+
 test('knows which lists are asked for in order', () => {
     assert.deepEqual(orderedIn(['{>Scenes}, {hair}', '{> scenes } {>pose}', undefined]), ['scenes', 'pose']);
     assert.deepEqual(missingLists(['{>scenes} {>nothing}'], { scenes: 'cafe' }), ['nothing']);

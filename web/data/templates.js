@@ -169,8 +169,16 @@ export function expandSettings(settings, lists, seed, decks, { at = {}, moves = 
     const detailFound = spotted(settings.detailFound);
     const canvasFound = spotted(settings.canvasFound);
     const regions = settings.regions?.map((block) => ({ ...block, text: of('regions')(block.text ?? '') }));
+    // The scene comes last: it takes nothing from what the other fields get
+    const common = settings.sceneCommon === undefined ? undefined : of('sceneCommon')(settings.sceneCommon);
+    const figures = settings.sceneItems?.map((item) => ({
+        ...item,
+        text: of('sceneItems')(item.text ?? ''),
+        action: of('sceneItems')(item.action ?? ''),
+    }));
     for (const [key, length] of met) at[key] = ((at[key] ?? 0) % length + 1) % length;
-    return { ...settings, ...filled, detailFound, canvasFound, ...(regions && { regions }) };
+    return { ...settings, ...filled, detailFound, canvasFound, ...(regions && { regions }),
+        ...(common !== undefined && { sceneCommon: common }), ...(figures && { sceneItems: figures }) };
 }
 
 // The prompts as they were written, where filling them changed something

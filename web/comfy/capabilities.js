@@ -29,6 +29,9 @@ export async function discover(api) {
     // Told apart by the name; the newest comes last
     const inpaintWeights = lllite.filter((name) => /anima.*inpaint/i.test(name)).sort().pop() ?? '';
 
+    // The weights that read the coloured silhouettes of a scene
+    const regionalWeights = lllite.filter((name) => /anima.*regional/i.test(name)).sort().pop() ?? '';
+
     // Their newest inputs: a ComfyUI not restarted since an update has nodes that would leave
     // further regions or the close contact out without a word, or fail in the detailer
     const hasRegionsNode = await has('AnimaStudioRegions', `text_${MAX_BLOCKS}`)
@@ -76,6 +79,7 @@ export async function discover(api) {
         controlWeights,
         references,
         inpaintWeights,
+        regionalWeights,
         hasRegionsNode,
         // The choice of what a redraw sees and of its size
         hasRedrawOptions: await has('AnimaStudioDetail', 'exact_size'),

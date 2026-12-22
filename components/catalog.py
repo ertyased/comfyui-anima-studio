@@ -53,6 +53,10 @@ CATALOG = (
     Component("inpaint", "controlnet", "anima-lllite-inpainting-v2.safetensors",
               f"{LLLITE}/anima-lllite-inpainting-v2.safetensors", 65772872, False, "inpaint",
               like=r"anima.*inpaint", licence="non-commercial"),
+    # The one the scene tab was tried with; its terms are those of Anima and of its data
+    Component("scene", "controlnet", "anima_regional_4335.safetensors",
+              "https://huggingface.co/toyxyz/Anima_ControlNet-LLLite/resolve/main/anima_regional_4335.safetensors",
+              51133584, False, "scene", like=r"anima.*regional", licence="non-commercial"),
     Component("upscale", "upscale_models", "RealESRGAN_x4plus_anime_6B.pth",
               "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.2.4/RealESRGAN_x4plus_anime_6B.pth",
               17938799, False, "upscale", like=".", licence="BSD-3-Clause"),

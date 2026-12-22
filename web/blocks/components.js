@@ -13,7 +13,7 @@ const POLL_MS = 1500;
 const sizeText = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} ${t('unit.gb')}` : `${Math.round(bytes / 1e6)} ${t('unit.mb')}`);
 
 // The weights that do nothing without the LLLite nodes
-const LLLITE = ['control', 'canvas', 'inpaint'];
+const LLLITE = ['control', 'canvas', 'inpaint', 'scene'];
 
 // What to say of one file now. `chosen`: another file the settings name in its place
 export function stateOf(item, job, chosen = false) {

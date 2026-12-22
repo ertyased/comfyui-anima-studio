@@ -308,6 +308,23 @@ input[type="range"] {
     background: #f7d67c;
 }
 
+/* The label of the loop is long while it runs: it takes two lines and the button keeps its
+   width; in a narrow column the button goes to a line of its own */
+.actions .row:first-child {
+    flex-wrap: wrap;
+}
+
+.actions .row > #generate {
+    flex: 1000 1 120px;
+}
+
+.actions .row > #endless {
+    flex: 1 0 96px;
+    min-width: 0;
+    padding-inline: 6px;
+    line-height: 1.15;
+}
+
 #endless[aria-pressed="true"] {
     background: var(--chosen);
     border-color: var(--blue);
@@ -2675,6 +2692,7 @@ body:has(#loraCard[hidden]) .resize[data-resize="card"] {
 
 /* ---- what the user has switched off: see data/features.js ---- */
 
+body[data-off~="scene"] [data-tab="scene"],
 body[data-off~="i2i"] [data-tab="i2i"],
 body[data-off~="i2i"] [data-action="i2i"],
 body[data-off~="upscale"] [data-tab="upscale"],
@@ -3465,4 +3483,187 @@ body[data-tab="upscale"]:not(.show-result) main:has(#upscaleView:not([hidden])) 
             align-self: start;
         }
     }
+}
+
+/* ---- the scene: mannequins placed in space ---- */
+
+body:not([data-tab="scene"]) #sceneView,
+body.show-result #sceneView {
+    display: none;
+}
+
+body[data-tab="scene"] #viewSwitch {
+    display: flex;
+}
+
+body[data-tab="scene"]:not(.show-result) main > :is(#result, #previewBox, #pictureActions) {
+    display: none;
+}
+
+/* It takes all the height that is left; the editor fits the frame of the picture into it */
+#sceneView {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    align-items: center;
+    align-self: stretch;
+    gap: 8px;
+    position: relative;
+}
+
+#sceneWarn {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    pointer-events: none;
+    text-shadow: 0 0 4px #000, 0 0 4px #000;
+}
+
+#sceneStage {
+    flex: 1 1 0;
+    align-self: stretch;
+    width: 100%;
+    min-height: 360px;
+    touch-action: none;
+}
+
+/* The scene takes what room it can: the history is one column of pictures, and on wish
+   it goes away with the bar of pages. A phone has its panes and needs none of this */
+@media (min-width: 701px) {
+    body[data-tab="scene"]:not(.show-result) {
+        --films-w: 130px;
+    }
+
+    body[data-tab="scene"]:not(.show-result) #history {
+        grid-template-columns: 1fr;
+    }
+
+    body[data-tab="scene"]:not(.show-result) main {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    body.scene-wide[data-tab="scene"] {
+        grid-template-columns: var(--form-w) minmax(0, 1fr);
+    }
+
+    body.scene-wide[data-tab="scene"] :is(#tabs, #films, #queue, .resize:not([data-resize="form"])) {
+        display: none;
+    }
+}
+
+.scene-outside {
+    fill: #000;
+    fill-opacity: 0.35;
+    pointer-events: none;
+}
+
+.scene-outside.map {
+    fill: #262626;
+    fill-opacity: 1;
+}
+
+.scene-frame-edge {
+    fill: none;
+    stroke: transparent;
+    cursor: move;
+}
+
+.scene-corner {
+    fill: #f2c85b;
+    stroke: #222;
+    vector-effect: non-scaling-stroke;
+}
+
+.scene-frame {
+    fill: none;
+    stroke: #f2c85b;
+    stroke-width: 1.5;
+    stroke-dasharray: 8 6;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+.scene-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.scene-saved {
+    display: flex;
+}
+
+#sceneProps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#sceneProps[hidden] {
+    display: none;
+}
+
+#sceneList button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+}
+
+#sceneList button[aria-pressed="true"] {
+    background: var(--chosen);
+    border-color: var(--blue);
+}
+
+#sceneList i {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+}
+
+#sceneList span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.scene-note {
+    margin: 0;
+    color: #9ecbff;
+}
+
+.scene-note.bad,
+.scene-bent {
+    color: #ffb08a;
+}
+
+.scene-knob {
+    fill: #fff;
+    stroke: #222;
+    cursor: pointer;
+}
+
+.scene-knob.gaze {
+    fill: #2d9cff;
+    stroke: #fff;
+    cursor: crosshair;
+}
+
+.scene-turn {
+    fill: #f2c85b;
+    cursor: grab;
+}
+
+.scene-turn text {
+    fill: #222;
+    text-anchor: middle;
+}
+
+.scene-name {
+    text-anchor: middle;
+    pointer-events: none;
 }

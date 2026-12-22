@@ -105,6 +105,16 @@ export const DEFAULTS = {
     gridValues: '',
     grid: null,
 
+    // The scene: mannequins and things in space, the camera over them and the poses the user keeps
+    sceneCommon: 'masterpiece, best quality, score_7, city park, daylight, full body',
+    sceneItems: [],
+    sceneCamera: { yaw: 0, pitch: 8, far: 4 },
+    scenePoses: [],
+    sceneWide: false,
+    sceneStrength: 0.65,
+    sceneEnd: 0.35,
+    sceneRuns: 1,
+
     // The tabs that rework a picture keep counts of their own
     i2iImage: null,
     i2iPrompt: '',

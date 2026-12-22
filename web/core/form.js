@@ -7,7 +7,7 @@ import { DEFAULTS } from './settings.js';
 // only when the user makes it
 const APART = ['runs', 'gridParam'];
 // The count of runs of these tabs is their own
-const OWN_RUNS = ['canvas', 'i2i', 'upscale', 'detail', 'inpaint'];
+const OWN_RUNS = ['scene', 'canvas', 'i2i', 'upscale', 'detail', 'inpaint'];
 
 export class SettingsForm {
     constructor(element, settings) {
