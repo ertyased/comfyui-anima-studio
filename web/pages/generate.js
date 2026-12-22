@@ -386,7 +386,7 @@ export class GeneratePage extends Page {
             controlCut: 0, controlBlur: 0,
             controlDepthSize: 1008, controlDepthNorm: 'min_max',
             // A reference of a picture made before there was a choice was of the adapter
-            ...(snapshot.refOn && { refKind: 'adapter', refFidelity: 1 }),
+            ...(snapshot.refOn && { refKind: 'adapter', refFidelity: 1, refMegapixels: 1 }),
             ...snapshot,
             ...(snapshot.seed !== undefined && { randomSeed: false }),
         });
@@ -434,7 +434,14 @@ export class GeneratePage extends Page {
                 return null;
             }
         }
-        const used = studio.runValues(filled, { seed, ...variant?.patch, controlFile });
+        let refFiles;
+        try {
+            refFiles = await this.reference.files();
+        } catch (error) {
+            studio.status(t('common.error', { message: error.message }));
+            return null;
+        }
+        const used = studio.runValues(filled, { seed, ...variant?.patch, controlFile, refFiles });
         return {
             pipeline: new GenerationPipeline(generationParams(used)),
             snapshot: { ...studio.snapshot(seed, filled), ...variant?.patch, ...(variant && { grid: variant.grid }) },

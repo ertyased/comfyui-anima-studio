@@ -27,7 +27,7 @@ export function snapshotOf(values, preset, seed, from) {
         ...(values.regionsOn && { regions: from.regions, regionsPrefix: from.regionsPrefix, regionsSoft: values.regionsSoft, regionsClose: values.regionsClose }),
         refOn: values.refOn,
         ...(values.refOn && {
-            refKind: values.refKind, refFidelity: values.refFidelity,
+            refKind: values.refKind, refFidelity: values.refFidelity, refMegapixels: values.refMegapixels,
             refImage: values.refImage, refImage2: values.refImage2,
             refStrength: values.refStrength, refGuidance: values.refGuidance,
         }),

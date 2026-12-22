@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import './browser.js';
-import { referenceOf } from '../web/blocks/reference.js';
+import { referenceOf, shrunkSize } from '../web/blocks/reference.js';
 import { GenerationPipeline } from '../web/pipelines/generation.js';
 import { runOf } from '../web/pages/run.js';
 
@@ -37,4 +37,11 @@ test('draws one character by Role Ref, whatever stands in the second place', () 
     assert.deepEqual([graph.reference.class_type, graph.reference.inputs.image, graph.reference.inputs.strength], ['AnimaRoleRefKVApply', ['reference_image', 0], 1]);
     assert.deepEqual([graph.reference_image.inputs.image, graph.reference_image_2, graph.references], ['a.png', undefined, undefined]);
     assert.deepEqual(graph.sampler.inputs.model, ['reference', 0]);
+});
+
+test('shrinks a reference as SnapRef would, and draws by the smaller copies', () => {
+    assert.deepEqual(shrunkSize(832, 1216, 0.25), [416, 608]);
+    assert.deepEqual(shrunkSize(320, 480, 1), [320, 480]);
+    const snap = { ...values, refKind: 'snapref', refModel: 'snapref_v3.safetensors', refFiles: ['small.png'] };
+    assert.equal(draw(referenceOf(snap)).reference.inputs.reference, 'small.png');
 });

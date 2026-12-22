@@ -2,6 +2,7 @@
 // that draws them into new scenes. One of several nodes does it, each with weights of its
 // own: the user chooses, and only what the chosen one lacks is offered.
 
+import { fetchFile, upload, viewUrl } from '../comfy/api.js';
 import { $ } from '../core/dom.js';
 import { ImageInput } from './image-input.js';
 import { t } from '../i18n/index.js';
@@ -14,10 +15,21 @@ export const KINDS = {
     roleref: { repository: 'https://huggingface.co/AnticPan/Anima-Role-Ref-KV/tree/main/comfyui', component: 'refRole', characters: 1, folder: 'anima-role-ref-kv' },
 };
 
+// The size SnapRef itself would shrink a picture to for this area: never larger, the
+// aspect kept, sides in steps of 16
+export function shrunkSize(width, height, megapixels) {
+    const scale = Math.min(1, Math.sqrt(megapixels * 1024 * 1024 / (width * height)));
+    return [width, height].map((side) => Math.max(16, Math.floor(side * scale / 16) * 16));
+}
+
+// The pictures of the characters the chosen kind takes
+const picturesOf = (values) => [values.refImage, values.refImage2].filter(Boolean).slice(0, KINDS[values.refKind].characters);
+
 // What the pipeline takes of the reference, null when it does not work
 export const referenceOf = (values) => (values.refOn && values.refImage && values.refModel ? {
     kind: values.refKind,
-    files: [values.refImage, values.refImage2].filter(Boolean).slice(0, KINDS[values.refKind].characters).map((image) => image.file),
+    // `refFiles` are the smaller copies made for this run
+    files: values.refFiles ?? picturesOf(values).map((image) => image.file),
     model: values.refModel,
     strength: values.refStrength,
     guidance: values.refGuidance,
@@ -90,6 +102,25 @@ export class ReferenceBlock {
         $('refGet').hidden = !['missing', 'error'].includes(file?.state);
     }
 
+    // The simple node of SnapRef has no setting for the size of the reference and reads it
+    // at up to 1 megapixel, so for less it is given a smaller copy. Nothing when the
+    // pictures go as they are
+    async files() {
+        const { values } = this.studio;
+        const { refOn, refKind, refMegapixels, refImage } = values;
+        if (!refOn || !refImage || refKind !== 'snapref' || refMegapixels >= 1) return undefined;
+        return Promise.all(picturesOf(values).map(async ({ file }) => {
+            const blob = await fetchFile(viewUrl(file));
+            if (!blob) throw new Error(t('image.fileGone'));
+            const full = await createImageBitmap(blob);
+            const [width, height] = shrunkSize(full.width, full.height, refMegapixels);
+            const canvas = Object.assign(document.createElement('canvas'), { width, height });
+            canvas.getContext('2d').drawImage(await createImageBitmap(full, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' }), 0, 0);
+            const name = `reference-${width}x${height}-${file.split('/').pop().replace(/\.[^.]+$/, '')}.png`;
+            return (await upload(await new Promise((done) => canvas.toBlob(done)), name)).file;
+        }));
+    }
+
     // A picture of the gallery becomes the character and the block is shown
     async take(url) {
         await this.inputs[0].takeUrl(url);
@@ -112,6 +143,7 @@ export class ReferenceBlock {
         this.#showMissing();
         for (const each of document.querySelectorAll('#referenceBlock [data-kind]')) each.hidden = !each.dataset.kind.split(' ').includes(values.refKind);
         $('refFidelityValue').textContent = values.refFidelity;
+        $('refMegapixelsValue').textContent = values.refMegapixels;
         $('refNote').textContent = values.refImage ? '' : t('control.noSample');
         $('refStrengthValue').textContent = values.refStrength;
         $('refGuidanceValue').textContent = values.refGuidance;

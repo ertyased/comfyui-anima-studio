@@ -71,6 +71,7 @@ export const DEFAULTS = {
     refOn: false,
     refKind: 'adapter',
     refFidelity: 1,
+    refMegapixels: 1,
     refImage: null,
     refImage2: null,
     refStrength: 1,
