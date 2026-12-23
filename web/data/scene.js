@@ -151,11 +151,15 @@ export function viewWords(item, view) {
     const body = side(unit(sub(view.toView(world(item, [0, 0, 1])), view.toView(world(item, [0, 0, 0])))));
     const back = (words) => words.startsWith('from behind');
     let gaze = '';
+    // The camera may have gone over the top: its height and whether it stands on its head
+    const turn = view.camera.pitch * Math.PI / 180;
+    const height = Math.asin(Math.sin(turn)) * 180 / Math.PI;
     if (back(body) && !back(head)) gaze = 'looking back';
     else if (head !== body) gaze = head ? 'looking to the side' : 'looking at viewer';
     return [body, gaze,
         item.head[1] <= -25 ? 'looking up' : item.head[1] >= 25 ? 'looking down' : '',
-        view.camera.pitch >= 25 ? 'from above' : view.camera.pitch <= -15 ? 'from below' : '',
+        height >= 25 ? 'from above' : height <= -15 ? 'from below' : '',
+        Math.cos(turn) < -0.5 ? 'upside-down' : '',
         Math.abs(item.side) >= 60 || Math.abs(item.lean) >= 60 ? 'lying' : ''].filter(Boolean);
 }
 
@@ -226,6 +230,27 @@ export function deeper(item, step, view) {
     item.pos = view.fromView([x * k, y * k, next]);
 }
 
+// Arms and legs as widths at their two joints: round ones of an even width turned into
+// something odd when the weights held the picture close to them
+const LIMBS = [
+    [[3, 4], [0.064, 0.046]], [[4, 5], [0.046, 0.030]], [[6, 7], [0.064, 0.046]], [[7, 8], [0.046, 0.030]],
+    [[9, 10], [0.086, 0.056]], [[10, 11], [0.056, 0.034]], [[12, 13], [0.086, 0.056]], [[13, 14], [0.056, 0.034]],
+];
+
+// A cone with round ends: the outline around two circles
+function cone(a, r, b, q) {
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    // Seen end on, one circle holds the other
+    if (long <= Math.abs(r - q)) return r > q ? { type: 'circle', x: a.x, y: a.y, r } : { type: 'circle', x: b.x, y: b.y, r: q };
+    const along = Math.atan2(b.y - a.y, b.x - a.x);
+    const aside = Math.acos((r - q) / long);
+    const arc = (at, radius, from, to) => Array.from({ length: 9 }, (_, i) => {
+        const angle = along + from + (to - from) * i / 8;
+        return [at.x + radius * Math.cos(angle), at.y + radius * Math.sin(angle)];
+    });
+    return { type: 'polygon', points: [...arc(b, q, -aside, aside), ...arc(a, r, aside, 2 * Math.PI - aside)] };
+}
+
 // Everything there is to paint, the farthest first: lines with round ends, circles and
 // polygons, each with the number of its item
 export function pieces(items, view) {
@@ -257,8 +282,10 @@ export function pieces(items, view) {
         // The torso is one piece, so that its parts are not edged against each other
         at(middle(0, 1), [line(0, 1, 0.125), line(3, 6, 0.075), line(9, 12, 0.085)]);
         at(middle(1, 2) - 0.001, [line(1, 2, 0.05)]);
-        for (const [a, b] of [[3, 4], [4, 5], [6, 7], [7, 8]]) at(middle(a, b), [line(a, b, 0.052)]);
-        for (const [a, b] of [[9, 10], [10, 11], [12, 13], [13, 14]]) at(middle(a, b), [line(a, b, 0.065)]);
+        for (const [[a, b], [wide, narrow]] of LIMBS) {
+            const [pa, pb] = [view.project(views[a]), view.project(views[b])];
+            at(middle(a, b), [cone(pa, wide / 2 * item.scale * pa.s, pb, narrow / 2 * item.scale * pb.s)]);
+        }
         const centre = views[2];
         const mid = view.project(centre);
         const radius = 0.075 * item.scale;

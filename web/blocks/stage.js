@@ -13,5 +13,23 @@ export function initStage(worked = () => {}) {
     };
     work.addEventListener('click', () => show(false));
     result.addEventListener('click', () => show(true));
-    return { work: () => { show(false); worked(); }, result: () => show(true) };
+    // A picture that arrives while something is dragged waits for the pointer to be let go:
+    // the view would change under the hand
+    let held = false;
+    let waiting = false;
+    return {
+        work: () => { waiting = false; show(false); worked(); },
+        result: () => {
+            if (held) waiting = true;
+            else show(true);
+        },
+        hold: () => {
+            held = true;
+            return () => {
+                held = false;
+                if (waiting) show(true);
+                waiting = false;
+            };
+        },
+    };
 }

@@ -179,3 +179,53 @@ test('the run draws each region from its mask under the map', () => {
     assert.equal(graph.control.inputs.end_percent, 0.35);
     assert.equal(graph.save.class_type, 'SaveImage');
 });
+
+test('tells the model where a camera that went over the top looks from', () => {
+    const item = mannequin('stand', 0, 0);
+    const words = (pitch) => viewWords(item, viewOf({ yaw: 0, pitch, far: 4 }, [1248, 832]));
+    assert.ok(words(90).includes('from above'));
+    assert.ok(words(-90).includes('from below'));
+    assert.ok(!words(90).includes('upside-down'));
+    assert.ok(words(170).includes('upside-down'));
+    assert.ok(!words(170).includes('from above'));
+});
+
+test('keeps the view while something is dragged, and shows the picture after', async () => {
+    const shown = new Set();
+    const button = () => ({ addEventListener() {}, setAttribute() {} });
+    const buttons = { viewWork: button(), viewResult: button() };
+    const before = globalThis.document;
+    globalThis.document = {
+        getElementById: (id) => buttons[id],
+        body: { classList: { toggle: (name, on) => (on ? shown.add(name) : shown.delete(name)) } },
+    };
+    try {
+        const { initStage } = await import('../web/blocks/stage.js');
+        const stage = initStage();
+        const release = stage.hold();
+        stage.result();
+        assert.equal(shown.has('show-result'), false);
+        release();
+        assert.equal(shown.has('show-result'), true);
+        // Nothing arrived while held: nothing changes on release
+        stage.work();
+        stage.hold()();
+        assert.equal(shown.has('show-result'), false);
+    } finally {
+        globalThis.document = before;
+    }
+});
+
+test('draws arms and legs thinner towards the hand and the foot', () => {
+    const item = mannequin('stand', 0, 0);
+    const limbs = pieces([item], view).flatMap((each) => each.shapes).filter((shape) => shape.type === 'polygon');
+    assert.equal(limbs.length, 8);
+    for (const { points } of limbs) {
+        const ys = points.map(([, y]) => y);
+        const wide = (near) => {
+            const xs = points.filter(([, y]) => Math.abs(y - near) < (Math.max(...ys) - Math.min(...ys)) * 0.15).map(([x]) => x);
+            return Math.max(...xs) - Math.min(...xs);
+        };
+        assert.ok(wide(Math.min(...ys)) > wide(Math.max(...ys)));
+    }
+});

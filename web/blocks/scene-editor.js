@@ -82,8 +82,8 @@ export class SceneEditor {
 
     // `items` and `camera` give what the settings hold; `changed` is told after every change
     // and `picked` when another item is taken
-    constructor({ items, camera, size, label, changed, picked }) {
-        Object.assign(this, { items, camera, size, label, changed, picked });
+    constructor({ items, camera, size, label, changed, picked, hold }) {
+        Object.assign(this, { items, camera, size, label, changed, picked, hold });
         this.svg = $('sceneStage');
     }
 
@@ -99,9 +99,11 @@ export class SceneEditor {
             this.pick(null);
             const camera = this.camera();
             const from = { ...camera };
+            // All the way round; upside down, left and right change places
+            const upright = Math.cos(from.pitch * Math.PI / 180) < 0 ? -1 : 1;
             this.#drag(down, (_, [dx, dy]) => {
-                camera.yaw = from.yaw - dx * 0.25;
-                camera.pitch = Math.max(-40, Math.min(70, from.pitch + dy * 0.2));
+                camera.yaw = from.yaw - dx * 0.25 * upright;
+                camera.pitch = ((from.pitch + dy * 0.2 + 540) % 360) - 180;
             });
         });
         // Over the empty place the wheel sizes the frame about the pointer; with Shift it
@@ -203,6 +205,7 @@ export class SceneEditor {
         down.stopPropagation();
         down.preventDefault();
         const from = this.#point(down);
+        const release = this.hold();
         const go = (event) => {
             const to = this.#point(event);
             move(to, [to[0] - from[0], to[1] - from[1]], event);
@@ -213,6 +216,7 @@ export class SceneEditor {
             removeEventListener('pointerup', up);
             removeEventListener('pointercancel', up);
             this.changed();
+            release();
         };
         addEventListener('pointermove', go);
         addEventListener('pointerup', up);

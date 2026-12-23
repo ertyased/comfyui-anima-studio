@@ -55,6 +55,7 @@ export class ScenePage extends Page {
                 this.#showScene();
             },
             picked: () => this.#showScene(),
+            hold: () => studio.stage.hold(),
         });
         this.#editor.mount();
         // Shown or resized: what is taken hold of is sized to the screen anew
