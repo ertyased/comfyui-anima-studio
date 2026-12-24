@@ -92,18 +92,60 @@ h1 {
     color: var(--quiet);
 }
 
-/* Put away: only the way back and the queue are left of the bar */
-body.bar-hidden {
-    grid-template-columns: 44px var(--form-w) minmax(0, 1fr) var(--films-w);
+/* Put away: only the way back and the queue are left of the bar. A phone has no such button,
+   and a window made as narrow as one is laid out as on a phone */
+@media (min-width: 701px) {
+    body.bar-hidden {
+        grid-template-columns: 44px var(--form-w) minmax(0, 1fr) var(--films-w);
+    }
+
+    body.bar-hidden :is(h1, #tabs section) {
+        display: none;
+    }
+
+    body.bar-hidden #tabs header {
+        justify-content: center;
+        margin: 0;
+    }
 }
 
-body.bar-hidden :is(h1, #tabs section) {
-    display: none;
+/* The way home, on every page: a row of its own under the name */
+#tabs header {
+    flex-wrap: wrap;
 }
 
-body.bar-hidden #tabs header {
-    justify-content: center;
-    margin: 0;
+#homeLink {
+    order: 1;
+    flex-basis: 100%;
+    /* The header stands closer to the right edge than to the left one */
+    margin: 6px 6px 0 0;
+}
+
+#homeLink span {
+    margin-left: 6px;
+}
+
+/* Put away, only the sign is left */
+@media (min-width: 701px) {
+    body.bar-hidden #homeLink {
+        flex-basis: auto;
+        order: 0;
+        margin: 0;
+        padding: 2px 8px;
+    }
+
+    body.bar-hidden #homeLink span {
+        display: none;
+    }
+}
+
+/* Where the bar lies across the top, a row of its own would cost height */
+@media (max-width: 1100px) {
+    #homeLink {
+        flex-basis: auto;
+        order: 0;
+        margin: 0;
+    }
 }
 
 /* The settings are no section: a gear beside the name */
@@ -115,14 +157,16 @@ body.bar-hidden #tabs header {
     font-size: 16px;
 }
 
-/* Put away, the gear stands under the way back */
-body.bar-hidden #tabs header {
-    flex-direction: column;
-    gap: 6px;
-}
+@media (min-width: 701px) {
+    /* Put away, the gear stands under the way back */
+    body.bar-hidden #tabs header {
+        flex-direction: column;
+        gap: 6px;
+    }
 
-body.bar-hidden #barToggle {
-    order: -1;
+    body.bar-hidden #barToggle {
+        order: -1;
+    }
 }
 
 #tabs section {
@@ -1761,8 +1805,10 @@ body.lora-tab {
     grid-template-columns: var(--bar) var(--form-w) minmax(0, 1fr) 44px;
 }
 
-body.lora-tab.bar-hidden {
-    grid-template-columns: 44px var(--form-w) minmax(0, 1fr) 44px;
+@media (min-width: 701px) {
+    body.lora-tab.bar-hidden {
+        grid-template-columns: 44px var(--form-w) minmax(0, 1fr) 44px;
+    }
 }
 
 body.lora-tab #labMain {
@@ -3021,6 +3067,21 @@ body[data-off~="enhance"] #enhanceAutoField { display: none; }
         display: none;
     }
 
+    /* The sign alone, beside the cog */
+    #homeLink {
+        flex-basis: auto;
+        order: 0;
+        margin: 0;
+        padding: 2px 8px;
+        border-color: transparent;
+        color: var(--quiet);
+        font-size: 20px;
+    }
+
+    #homeLink span {
+        display: none;
+    }
+
     /* The queue is in the bar below, not at the top */
     #queueToggle {
         display: none;
@@ -3549,6 +3610,43 @@ body[data-tab="scene"]:not(.show-result) main > :is(#result, #previewBox, #pictu
     }
 
     body.scene-wide[data-tab="scene"] :is(#tabs, #films, #queue, .resize:not([data-resize="form"])) {
+        display: none;
+    }
+}
+
+/* A phone shows the history on a pane of its own */
+/* The way home and the big view stand beside the switch of the stage, where they are seen
+   whether the scene or its picture is shown */
+#stageTop {
+    display: contents;
+}
+
+body:not([data-tab="scene"]) :is(#sceneHome, #sceneWide, #sceneSettings),
+body:not(.scene-wide) :is(#sceneHome, #sceneSettings) {
+    display: none;
+}
+
+body[data-tab="scene"] #stageTop {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+}
+
+#sceneWide {
+    border-color: #f2c85b;
+    color: #f2c85b;
+}
+
+#sceneWide[aria-pressed="true"] {
+    background: #f2c85b;
+    color: #222;
+}
+
+/* A phone has its bar of pages and shows the history on a pane of its own */
+@media (max-width: 700px) {
+    body[data-tab="scene"] :is(#sceneHome, #sceneWide, #sceneSettings) {
         display: none;
     }
 }

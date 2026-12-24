@@ -31,6 +31,11 @@ export async function discover(api) {
 
     // The weights that read the coloured silhouettes of a scene
     const regionalWeights = lllite.filter((name) => /anima.*regional/i.test(name)).sort().pop() ?? '';
+    // Without the LLLite nodes that list is empty whatever there is on the disk; and ComfyUI's
+    // own loader takes such weights from another folder, where those nodes do not look
+    const regional = async (nodeClass, input) => (await offered(nodeClass, input)).some((name) => /anima.*regional/i.test(name));
+    const regionalOnDisk = Boolean(regionalWeights) || await regional('ControlNetLoader', 'control_net_name');
+    const regionalElsewhere = !regionalOnDisk && await regional('ModelPatchLoader', 'name');
 
     // Their newest inputs: a ComfyUI not restarted since an update has nodes that would leave
     // further regions or the close contact out without a word, or fail in the detailer
@@ -80,6 +85,8 @@ export async function discover(api) {
         references,
         inpaintWeights,
         regionalWeights,
+        regionalOnDisk,
+        regionalElsewhere,
         hasRegionsNode,
         // The choice of what a redraw sees and of its size
         hasRedrawOptions: await has('AnimaStudioDetail', 'exact_size'),

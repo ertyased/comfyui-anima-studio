@@ -13,6 +13,7 @@
             <h1>Anima Studio</h1>
             <button type="button" class="settings-link" id="settingsOpen" data-i18n-title="nav.settings" data-i18n-label="nav.settings">⚙</button>
             <button type="button" id="barToggle" aria-controls="tabs">«</button>
+            <button type="button" id="homeLink" data-i18n-title="home.hint" data-i18n-label="home.hint">⌂<span data-i18n="home.label"></span></button>
         </header>
         <section>
             <button type="button" class="section-name" data-i18n="nav.generation"></button>
@@ -714,6 +715,8 @@
                 </div>
                 <p class="hint" data-i18n="settings.sharpPreviewHint"></p>
                 <button type="button" id="widthsReset" data-i18n="settings.resetWidths"></button>
+                <button type="button" id="screenReset" data-i18n="settings.resetScreen"></button>
+                <p class="hint" data-i18n="settings.resetScreenHint"></p>
             </fieldset>
             <fieldset>
                 <legend data-i18n="key.title"></legend>
@@ -789,9 +792,14 @@
         </div>
     </form>
     <main>
-        <div id="viewSwitch" class="segments">
-            <button type="button" id="viewWork" aria-pressed="true" data-i18n="stage.source"></button>
-            <button type="button" id="viewResult" aria-pressed="false" data-i18n="stage.result"></button>
+        <div id="stageTop">
+            <button type="button" id="sceneHome" data-i18n="scene.home" data-i18n-title="home.hint"></button>
+            <div id="viewSwitch" class="segments">
+                <button type="button" id="viewWork" aria-pressed="true" data-i18n="stage.source"></button>
+                <button type="button" id="viewResult" aria-pressed="false" data-i18n="stage.result"></button>
+            </div>
+            <button type="button" id="sceneWide" aria-pressed="false" data-i18n="scene.wide" data-i18n-title="scene.wideHint"></button>
+            <button type="button" id="sceneSettings" data-i18n-title="nav.settings" data-i18n-label="nav.settings">⚙</button>
         </div>
         <div id="spotsView" hidden><img id="spotsPicture" alt=""></div>
         <section id="sceneView">
@@ -801,7 +809,6 @@
                 <button type="button" data-scene-view="above" data-i18n="scene.view.above"></button>
                 <button type="button" data-scene-view="below" data-i18n="scene.view.below"></button>
                 <button type="button" id="sceneMapShow" aria-pressed="false" data-i18n="scene.map"></button>
-                <button type="button" id="sceneWide" aria-pressed="false" data-i18n="scene.wide" data-i18n-title="scene.wideHint"></button>
             </div>
             <div class="scene-buttons">
                 <span data-i18n="scene.frame"></span>

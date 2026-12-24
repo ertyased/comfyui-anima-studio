@@ -34,10 +34,10 @@ export class ScenePage extends Page {
         return this.values.sceneItems;
     }
 
-    setup({ hasRegionsNode, hasLllite, regionalWeights }) {
+    setup({ hasRegionsNode, hasLllite, regionalWeights, regionalOnDisk, regionalElsewhere }) {
         this.#weights = regionalWeights;
         this.#ready = Boolean(hasRegionsNode && hasLllite && regionalWeights);
-        const missing = [!hasRegionsNode && t('scene.needsRestart'), !hasLllite && t('scene.needsLllite'), !regionalWeights && t('scene.needsWeights')].filter(Boolean);
+        const missing = [!hasRegionsNode && t('scene.needsRestart'), !hasLllite && t('scene.needsLllite'), !regionalOnDisk && t(regionalElsewhere ? 'scene.weightsElsewhere' : 'scene.needsWeights')].filter(Boolean);
         $('sceneMissing').textContent = missing.join(' ');
         $('sceneMissing').hidden = !missing.length;
     }
@@ -107,6 +107,9 @@ export class ScenePage extends Page {
             this.#showWide();
         });
         this.#showWide();
+        $('sceneHome').addEventListener('click', () => studio.showTab('generate'));
+        // The gear of the bar is gone with the bar: the same from here
+        $('sceneSettings').addEventListener('click', () => $('settingsOpen').click());
         this.#mountFields();
         studio.characterCards.listen(() => this.#showCards());
         this.#showCards();
@@ -180,6 +183,8 @@ export class ScenePage extends Page {
     #showWide() {
         document.body.classList.toggle('scene-wide', this.values.sceneWide);
         $('sceneWide').setAttribute('aria-pressed', this.values.sceneWide);
+        // Says what a press will do now
+        $('sceneWide').textContent = t(this.values.sceneWide ? 'scene.narrow' : 'scene.wide');
     }
 
     #put(item) {

@@ -41,6 +41,7 @@ function setOpen(studio, section, on) {
 export function mountSections(studio) {
     showBar(studio);
     unfold(studio);
+    $('homeLink').addEventListener('click', () => studio.showTab('generate'));
     $('barToggle').addEventListener('click', () => {
         studio.values.barHidden = !studio.values.barHidden;
         studio.settings.store();

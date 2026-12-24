@@ -7,7 +7,7 @@ import { t } from '../i18n/index.js';
 import { KINDS } from './reference.js';
 
 // The pages that need the models
-const WORKING = ['generate', 'canvas', 'i2i', 'upscale', 'detail', 'inpaint'];
+const WORKING = ['generate', 'canvas', 'i2i', 'upscale', 'detail', 'inpaint', 'scene'];
 const POLL_MS = 1500;
 
 const sizeText = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} ${t('unit.gb')}` : `${Math.round(bytes / 1e6)} ${t('unit.mb')}`);

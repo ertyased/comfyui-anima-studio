@@ -46,8 +46,17 @@ export class SettingsPage {
         // A click on the dim around the window closes it
         this.dialog.addEventListener('click', (event) => event.target === this.dialog && this.dialog.close());
         $('widthsReset').addEventListener('click', () => resetWidths(this.studio));
+        $('screenReset').addEventListener('click', () => this.#resetScreen());
         $('civitaiKeySave').addEventListener('click', () => this.#saveKey());
         this.#drawFeatures();
+    }
+
+    // The way out of a view one is stuck in: the layout goes back to how it began, the
+    // prompts, the pictures and the other settings stay
+    #resetScreen() {
+        Object.assign(this.values, { tab: 'generate', sceneWide: false, barHidden: false, sectionsOpen: [], widths: {} });
+        this.studio.settings.store();
+        location.reload();
     }
 
     // Without its file the sharper preview is the plain one, and nothing else would tell
