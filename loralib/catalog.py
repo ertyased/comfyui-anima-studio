@@ -24,6 +24,11 @@ PREVIEW_WIDTH = 600
 FOLDER_BASES = {base: re.compile(rf"(?<![a-z]){base}(?![a-z])", re.IGNORECASE) for base in ("Anima", "Illustrious", "Pony")}
 # What was read of a LoRA by its file, read again only when its metadata changes
 read_before = {}
+_list_cache = None
+_list_cache_at = 0.0
+_LIST_TTL = 300.0
+_preview_cache = {}
+_path_cache = {}
 
 
 class Refused(Exception):
@@ -43,10 +48,18 @@ def roots():
 
 def located(file):
     """The path of a LoRA ComfyUI lists; anything else is not found."""
+    cached = _path_cache.get(file)
+    if cached is not None:
+        if cached.is_file():
+            return cached
+        _path_cache.pop(file, None)
     if file not in folder_paths.get_filename_list("loras"):
         return None
     full = folder_paths.get_full_path("loras", file)
-    return Path(full) if full else None
+    path = Path(full) if full else None
+    if path is not None:
+        _path_cache[file] = path
+    return path
 
 
 def required(file):
@@ -111,6 +124,7 @@ def describe(file, path):
     data = sidecar.read(path)
     civitai = data.get("civitai") or {}
     preview = sidecar.preview(path, data.get("preview_url") or "")
+    _preview_cache[file] = preview
     stat = path.stat()
     strength, clip = strengths(data)
     folder, _, stem = name.rpartition("/")
@@ -158,8 +172,13 @@ def files():
 
 
 def listing():
+    global _list_cache, _list_cache_at
+    now = time.monotonic()
+    if _list_cache is not None and (now - _list_cache_at) < _LIST_TTL:
+        return _list_cache
     items = []
     for file, path in files():
+        _path_cache[file] = path
         key = changed(path)
         known = read_before.get(str(path))
         if not known or known[0] != key or known[1]["file"] != file:
@@ -169,11 +188,56 @@ def listing():
                 # Taken away while the list was made
                 continue
         items.append(known[1])
-    return sorted(items, key=lambda item: item["title"].lower())
+    _list_cache = sorted(items, key=lambda item: item["title"].lower())
+    _list_cache_at = now
+    return _list_cache
+
+
+def preview_path(file):
+    """The preview file of a LoRA, remembered between requests."""
+    if file in _preview_cache:
+        found = _preview_cache[file]
+        if found is None or found.is_file():
+            return found
+    path = located(file)
+    if not path:
+        _preview_cache.pop(file, None)
+        return None
+    found = sidecar.preview(path)
+    _preview_cache[file] = found
+    return found
 
 
 def forget(path):
-    read_before.pop(str(path), None)
+    global _list_cache, _list_cache_at
+    p = Path(path)
+    read_before.pop(str(p), None)
+    keys = [k for k, v in _path_cache.items() if v == p]
+    for k in keys:
+        _preview_cache.pop(k, None)
+    if _list_cache is not None:
+        for i, item in enumerate(_list_cache):
+            if _path_cache.get(item["file"]) == p:
+                try:
+                    key = changed(p)
+                    known = read_before[str(p)] = (key, describe(item["file"], p))
+                    updated = list(_list_cache)
+                    updated[i] = known[1]
+                    if updated[i]["title"].lower() != item["title"].lower():
+                        updated.sort(key=lambda each: each["title"].lower())
+                    _list_cache = updated
+                except OSError:
+                    for k in keys:
+                        _path_cache.pop(k, None)
+                    _list_cache = None
+                    _list_cache_at = 0.0
+                return
+        if p.is_file():
+            _list_cache = None
+            _list_cache_at = 0.0
+    if not p.is_file():
+        for k in keys:
+            _path_cache.pop(k, None)
 
 
 def plain(text):

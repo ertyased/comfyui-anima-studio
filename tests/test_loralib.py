@@ -63,6 +63,10 @@ class Folders(unittest.TestCase):
         folder_paths.get_user_directory = lambda: str(self.home / "user")
         folder_paths.get_output_directory = lambda: str(self.home / "output")
         catalog.read_before.clear()
+        catalog._list_cache = None
+        catalog._list_cache_at = 0.0
+        catalog._preview_cache.clear()
+        catalog._path_cache.clear()
         downloads.jobs.clear()
         downloads.turn = None
 
@@ -183,6 +187,84 @@ class Catalogue(Folders):
         self.assertEqual(catalog.picture_bytes(data_url="data:image/png;base64," + base64.b64encode(b"q").decode()), b"q")
         with self.assertRaises(catalog.Refused):
             catalog.picture_bytes(picture="../user/secret.json")
+
+    def test_caches_listing_paths_and_previews(self):
+        file_a = self.add("a", {"model_name": "Alpha"}, previews=[".jpeg"])
+        file_b = self.add("b", {"model_name": "Beta"})
+        calls = 0
+        original = folder_paths.get_filename_list
+
+        def counted(kind):
+            nonlocal calls
+            calls += 1
+            return original(kind)
+
+        folder_paths.get_filename_list = counted
+        first = catalog.listing()
+        self.assertEqual([item["title"] for item in first], ["Alpha", "Beta"])
+        self.assertEqual(calls, 1)
+
+        # Repeated listing, located, and preview_path hit the caches
+        self.assertIs(catalog.listing(), first)
+        self.assertEqual(catalog.located(file_a), self.root / file_a)
+        self.assertEqual(catalog.preview_path(file_a), self.root / "a.jpeg")
+        self.assertIsNone(catalog.preview_path(file_b))
+        self.assertEqual(calls, 1)
+
+        # Editing one item refreshes only that item and keeps list order right
+        catalog.save(file_a, {"title": "Zulu"})
+        self.assertEqual([item["title"] for item in catalog.listing()], ["Beta", "Zulu"])
+        self.assertEqual(calls, 1)
+
+        # Replacing a preview updates both _list_cache and _preview_cache
+        catalog.put_preview(self.root / file_b, picture())
+        self.assertEqual(catalog.preview_path(file_b), self.root / "b.webp")
+        self.assertTrue(next(item for item in catalog.listing() if item["file"] == file_b)["preview"].endswith("&as=.webp"))
+        self.assertEqual(calls, 1)
+
+        # Missing names are not cached negatively (and check folder_paths once)
+        self.assertIsNone(catalog.preview_path("missing.safetensors"))
+        self.assertNotIn("missing.safetensors", catalog._preview_cache)
+        self.assertEqual(calls, 2)
+
+        # After TTL expires, listing rescans
+        catalog._list_cache_at -= catalog._LIST_TTL
+        catalog.listing()
+        self.assertEqual(calls, 3)
+
+    def test_invalidates_cache_when_files_appear_or_disappear(self):
+        file_a = self.add("a", {"model_name": "Alpha"})
+        self.assertEqual(self.names(), ["a"])
+
+        # A newly added file invalidated via forget(path) triggers a rescan
+        file_b = self.add("b", {"model_name": "Beta"})
+        catalog.forget(self.root / file_b)
+        self.assertEqual(self.names(), ["a", "b"])
+
+        # A failed/absent target passed to forget does not wipe the warm cache
+        warm = catalog.listing()
+        catalog.forget(self.root / "absent.safetensors")
+        self.assertIs(catalog._list_cache, warm)
+
+        # Removing a file drops stale cache entries and invalidates the list
+        (self.root / file_a).unlink()
+        catalog.forget(self.root / file_a)
+        self.assertIsNone(catalog._list_cache)
+        self.assertNotIn(file_a, catalog._path_cache)
+        self.assertEqual(self.names(), ["b"])
+        self.assertIsNone(catalog.located(file_a))
+
+    def test_re_resolves_preview_and_path_when_cached_files_vanish(self):
+        file_a = self.add("a", previews=[".jpeg"])
+        catalog.listing()
+        (self.root / "a.jpeg").unlink()
+        (self.root / "a.webp").write_bytes(b"w")
+        self.assertEqual(catalog.preview_path(file_a), self.root / "a.webp")
+
+        path = catalog.located(file_a)
+        path.unlink()
+        self.assertIsNone(catalog.located(file_a))
+        self.assertNotIn(file_a, catalog._path_cache)
 
 
 class Files(Folders):
@@ -430,6 +512,23 @@ class Civitai(Folders, unittest.IsolatedAsyncioTestCase):
         self.add("ink", {"base_model": "Anima", "civitai": {"id": 11, "modelId": 7}})
         answer = await self.call("/updates", {})
         self.assertEqual((answer["asked"], [item["version"] for item in answer["found"]]), (1, ["v12"]))
+
+    async def test_serves_cached_preview_and_404_when_missing(self):
+        file = self.add("ink", previews=[".png"])
+        response = await self.page.get(f"/anima-studio/loras/preview?name={file}")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.headers.get("Cache-Control"), "max-age=86400")
+        self.assertEqual(await response.read(), b"p")
+        missing = await self.page.get("/anima-studio/loras/preview?name=missing.safetensors")
+        self.assertEqual(missing.status, 404)
+
+    async def test_download_invalidates_a_warm_list_cache(self):
+        self.assertEqual((await self.call(""))["items"], [])
+        await self.call("/download", {"version": 11, "root": str(self.root), "folder": "anima"})
+        [job] = await self.finished()
+        self.assertEqual(job["state"], "done", job["error"])
+        [item] = (await self.call(""))["items"]
+        self.assertEqual((item["name"], item["title"]), ("anima/ink", "Ink wash"))
 
 
 if __name__ == "__main__":

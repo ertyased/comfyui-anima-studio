@@ -7,7 +7,7 @@ from aiohttp import web
 
 from server import PromptServer
 
-from . import catalog, civitai, downloads, files, sidecar
+from . import catalog, civitai, downloads, files
 from .catalog import Refused
 
 ROOT = "/anima-studio/loras"
@@ -42,8 +42,7 @@ async def lora_list(query):
 
 @routes.get(ROOT + "/preview")
 async def lora_preview(request):
-    path = catalog.located(request.query.get("name", ""))
-    found = path and sidecar.preview(path)
+    found = await asyncio.to_thread(catalog.preview_path, request.query.get("name", ""))
     if not found:
         raise web.HTTPNotFound()
     return web.FileResponse(found, headers={"Cache-Control": "max-age=86400"})
