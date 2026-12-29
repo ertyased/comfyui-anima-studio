@@ -2,7 +2,7 @@
 
 import { $ } from '../core/dom.js';
 import { newId } from '../core/id.js';
-import { gridParams, gridTitle, variants } from '../data/variants.js';
+import { gridParams, gridTitle, NAMED, variants } from '../data/variants.js';
 import { initGridView } from './compare.js';
 import { t } from '../i18n/index.js';
 
@@ -33,7 +33,23 @@ export class VariantsGrid {
         this.#view.render();
         studio.fields.gridParam.addEventListener('input', () => {
             studio.values.gridParam = studio.fields.gridParam.value;
+            this.#showNames();
         });
+        // A name picked is written after those already there
+        $('gridName').addEventListener('change', () => {
+            const field = studio.fields.gridValues;
+            field.value = `${field.value.trim()} ${$('gridName').value}`.trim();
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            $('gridName').value = '';
+        });
+    }
+
+    // Samplers and schedulers are picked from a list: their names are hard to remember
+    #showNames() {
+        const names = this.studio.capabilities[NAMED[this.studio.fields.gridParam.value]];
+        $('gridNameRow').hidden = !names;
+        $('gridName').replaceChildren(new Option(t('grid.pickName'), ''), ...(names ?? []).map((name) => new Option(name, name)));
+        this.studio.fields.gridValues.placeholder = names ? names.slice(0, 2).join(' ') : '0.6 0.8 1';
     }
 
     // What a grid can vary changes with Turbo and the LoRAs
@@ -43,6 +59,7 @@ export class VariantsGrid {
         fields.gridParam.replaceChildren(...params.map(([value, label]) => new Option(label, value)));
         // The LoRAs arrive late, so the choice is kept until the user makes another
         if (params.some(([value]) => value === values.gridParam)) fields.gridParam.value = values.gridParam;
+        this.#showNames();
     }
 
     // One picture for each value, all with the same seed unless the seed is what varies
@@ -50,7 +67,8 @@ export class VariantsGrid {
         const { studio } = this;
         const { fields, values } = studio;
         const seed = fields.randomSeed.checked ? studio.randomSeed() : values.seed;
-        const list = variants(fields.gridParam.value, values.gridValues, { seed, loras: studio.activeLoras() });
+        const { samplers, schedulers } = studio.capabilities;
+        const list = variants(fields.gridParam.value, values.gridValues, { seed, loras: studio.activeLoras(), samplers, schedulers });
         if (typeof list === 'string') {
             studio.status(list);
             return;

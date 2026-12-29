@@ -91,8 +91,10 @@ export class Pipeline {
         return { model, clip, vae, positive, negative: negated };
     }
 
-    sample(id, { seed, steps, cfg, sampler, scheduler }, { model, positive, negative, latent }, denoise) {
-        return this.add(id, 'KSampler', {
+    // `variation` mixes the noise of a second seed into that of the first
+    sample(id, { seed, steps, cfg, sampler, scheduler, variation }, { model, positive, negative, latent }, denoise) {
+        return this.add(id, variation ? 'AnimaStudioVariationSampler' : 'KSampler', {
+            ...(variation && { variation_seed: variation.seed, variation_strength: variation.strength }),
             model,
             positive,
             negative,
@@ -120,7 +122,7 @@ export class Pipeline {
         const { model, positive, negative } = redraw();
         const vae = ['vae', 0];
         const latent = this.add(`${prefix}encoded`, 'VAEEncodeTiled', { pixels, vae, ...TILES });
-        const sampled = this.sample(`${prefix}sampler`, { ...run, steps }, { model, positive, negative, latent }, denoise);
+        const sampled = this.sample(`${prefix}sampler`, { ...run, steps, variation: null }, { model, positive, negative, latent }, denoise);
         return this.add(`${prefix}decode`, 'VAEDecodeTiled', { samples: sampled, vae, ...TILES });
     }
 

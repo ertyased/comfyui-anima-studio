@@ -233,3 +233,31 @@ test('saves the waiting variants to the gallery, each with what made it, and kee
     assert.equal(studio.sent[0].pipeline.graph.save.class_type, 'SaveImage');
     assert.equal(kept.canvasVariants.length, 2);
 });
+
+test('discards the variant looked at and leaves the others', () => {
+    const { made, kept } = page({ canvasSteps: [{ ...picture, tool: 'original' }], canvasAt: 0, canvasVariants: ['a', 'b', 'c'].map((url) => ({ url })), canvasPicked: 1 });
+    made.discard();
+    assert.deepEqual([kept.canvasVariants.map((each) => each.url), kept.canvasPicked], [['a', 'c'], 1]);
+    made.discard();
+    assert.deepEqual([kept.canvasVariants.map((each) => each.url), kept.canvasPicked], [['a'], 0]);
+    made.discard();
+    assert.deepEqual([kept.canvasVariants, kept.canvasPicked], [[], 0]);
+});
+
+test('keeps the variants with their step, to be seen again after going back', () => {
+    const steps = [{ file: 'a.png', width: 832, height: 1216, tool: 'original' }, { file: 'b.png', width: 832, height: 1216, tool: 'mask' }];
+    const variants = [{ url: 'x' }, { url: 'y' }];
+    const { made, kept } = page({ canvasSteps: steps, canvasAt: 0, canvasImage: steps[0], canvasStrokes: [], canvasVariants: variants, canvasPicked: 1 });
+    made.goTo(1);
+    assert.deepEqual(kept.canvasVariants, []);
+    made.goTo(0);
+    assert.deepEqual([kept.canvasVariants, kept.canvasPicked], [variants, 1]);
+});
+
+test('keeps no more variants on the steps than the storage can take', () => {
+    const steps = ['a', 'b', 'c'].map((name) => ({ file: `${name}.png`, width: 64, height: 64, tool: 'mask' }));
+    const many = (count) => Array.from({ length: count }, (_, i) => ({ url: `v${i}` }));
+    const { made, kept } = page({ canvasSteps: [{ ...steps[0], variants: many(20) }, { ...steps[1], variants: many(10) }, steps[2]], canvasAt: 2, canvasImage: steps[2], canvasStrokes: [], canvasVariants: many(8), canvasPicked: 0 });
+    made.goTo(1);
+    assert.deepEqual(kept.canvasSteps.map((step) => step.variants?.length), [0, 10, 8]);
+});

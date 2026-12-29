@@ -33,7 +33,8 @@ into the folders of ComfyUI. The same list is under **Settings → Components**.
 The bar on the left has sections; a name opens or shuts its pages, and several may stay open.
 
 - **Generation**: prompt, size, seed, model, Turbo, presets, ControlNet, a grid of variants of
-  one setting. The detailer and upscale can run after every picture, and *Repeat* keeps
+  one setting, samplers and schedulers among them. *Variation* keeps a picture you like and changes
+  it a little: the seed stays and a second one is mixed in by the share you set. The detailer and upscale can run after every picture, and *Repeat* keeps
   generating.
   A picture is shown while it is drawn, refreshed every so many steps (10 by default, set in
   Settings), with a button that stops this one and lets the queue go on. The status tells how long
@@ -48,7 +49,7 @@ The bar on the left has sections; a name opens or shuts its pages, and several m
 - **Canvas**: one picture worked on in steps. Redraw what is painted (the mask can also be
   chosen by words), a rectangle or the whole picture, draw from a colour sketch (over a picture
   or on a white sheet), extend the frame, redraw faces and hands. Every step gives variants to
-  choose from, with history and a before/after curtain. One variant or all of them can go to the gallery. Variants and steps are temporary files
+  choose from (discard them one at a time; they stay with their step after you keep one), with history and a before/after curtain. One variant or all of them can go to the gallery. Variants and steps are temporary files
   of ComfyUI and are gone after its restart: *Save* puts the picture into the gallery.
 - **img2img**: a new picture over a ready one.
 - **Detailer**: finds faces, hands or anything named and redraws each place in a large size.
@@ -99,6 +100,9 @@ downloads from its list of components.
 
 What the silhouette cannot show, such as a figure seen from the back, is said to the model in
 words. Figures that cover each other much still run together, and a second seed is often worth it.
+
+The scene also works with an Anima of 40 blocks (tried with Anima 2.9B preview): the studio moves
+the weights, trained on 28 blocks, to their places. The other ControlNet uses are not adapted.
 
 ## What each feature needs
 

@@ -90,6 +90,10 @@
             <p id="size"></p>
             <label class="check"><input type="checkbox" name="randomSeed"> <span data-i18n="gen.randomSeed"></span></label>
         </div>
+        <div class="row" id="variationRow">
+            <label data-i18n-title="gen.variationHint"><span data-i18n="gen.variation"></span><input type="number" name="variationStrength" min="0" max="1" step="0.05"></label>
+            <label id="variationSeedField" data-i18n-title="gen.variationHint"><span data-i18n="gen.variationSeed"></span><input type="number" name="variationSeed" min="0"></label>
+        </div>
         <details id="generation">
             <summary><span data-i18n="gen.modelAndSampler"></span> <span class="note" id="generationNote"></span></summary>
             <label><span data-i18n="common.model"></span><select name="model"></select></label>
@@ -264,6 +268,7 @@
                 <label><span data-i18n="grid.param"></span><select name="gridParam"></select></label>
                 <label><span data-i18n="grid.values"></span><input type="text" name="gridValues" placeholder="0.6 0.8 1"></label>
             </div>
+            <label id="gridNameRow" hidden><span data-i18n="grid.addName"></span><select id="gridName"></select></label>
             <details class="help"><summary data-i18n="common.how"></summary>
                 <p class="hint" data-i18n="grid.hint"></p>
             </details>
@@ -873,6 +878,7 @@
                 <span class="hint" data-i18n="canvas.arrows"></span>
                 <div id="canvasVariantButtons">
                     <button type="button" id="canvasDiscard" data-i18n="canvas.discard"></button>
+                    <button type="button" id="canvasDiscardAll" data-i18n="canvas.discardAll"></button>
                     <button type="button" id="canvasSaveOne" data-i18n="canvas.saveOne"></button>
                     <button type="button" id="canvasSaveAll" data-i18n="canvas.saveAll"></button>
                     <button type="button" id="canvasKeep" data-i18n="canvas.keep"></button>

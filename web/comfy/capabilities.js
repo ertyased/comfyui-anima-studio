@@ -30,7 +30,10 @@ export async function discover(api) {
     const inpaintWeights = lllite.filter((name) => /anima.*inpaint/i.test(name)).sort().pop() ?? '';
 
     // The weights that read the coloured silhouettes of a scene
-    const regionalWeights = lllite.filter((name) => /anima.*regional/i.test(name)).sort().pop() ?? '';
+    // The studio's own node takes the scene weights without the LLLite nodes
+    const hasStudioLllite = await has('AnimaStudioLLLite', 'weights');
+    const sceneWeights = hasStudioLllite ? await offered('AnimaStudioLLLite', 'weights') : lllite;
+    const regionalWeights = sceneWeights.filter((name) => /anima.*regional/i.test(name)).sort().pop() ?? '';
     // Without the LLLite nodes that list is empty whatever there is on the disk; and ComfyUI's
     // own loader takes such weights from another folder, where those nodes do not look
     const regional = async (nodeClass, input) => (await offered(nodeClass, input)).some((name) => /anima.*regional/i.test(name));
@@ -88,6 +91,8 @@ export async function discover(api) {
         regionalOnDisk,
         regionalElsewhere,
         hasRegionsNode,
+        hasStudioLllite,
+        hasVariation: await has('AnimaStudioVariationSampler', 'variation_seed'),
         // The choice of what a redraw sees and of its size
         hasRedrawOptions: await has('AnimaStudioDetail', 'exact_size'),
         tagger,

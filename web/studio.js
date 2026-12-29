@@ -115,16 +115,16 @@ export class Studio {
         return Math.floor(Math.random() * 2 ** 50);
     }
 
-    setSeed(seed) {
-        this.fields.seed.value = seed;
+    setSeed(seed, field = 'seed') {
+        this.fields[field].value = seed;
         this.save();
     }
 
     // The seed of the next run: a new one shown in its field, or `fixed`
-    nextSeed(fixed) {
+    nextSeed(fixed, field) {
         if (!this.fields.randomSeed.checked) return fixed;
         const seed = this.randomSeed();
-        this.setSeed(seed);
+        this.setSeed(seed, field);
         return seed;
     }
 

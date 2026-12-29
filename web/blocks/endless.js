@@ -74,7 +74,7 @@ export class EndlessLoop {
 
         loop.busy = true;
         const random = studio.fields.randomSeed.checked;
-        const seed = random ? studio.randomSeed() : studio.values.seed;
+        const seed = random ? studio.randomSeed() : studio.values[this.generator.varied];
         const run = await this.generator.generation(seed);
         if (loop !== this.#loop) return;
         if (!run) return this.stop();
@@ -84,7 +84,7 @@ export class EndlessLoop {
             loop.busy = false;
             return wait(t('endless.waitChange'));
         }
-        if (random) studio.setSeed(seed);
+        if (random) studio.setSeed(seed, this.generator.varied);
         const id = await studio.runs.send(run.pipeline, run.snapshot);
         loop.busy = false;
         // Switched off while the run was on its way: it stays, as one already queued

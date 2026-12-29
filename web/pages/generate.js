@@ -29,7 +29,10 @@ export function generationParams(values) {
     const [width, height] = size;
     const regions = regionsOf(values);
     return {
-        run: runOf(values),
+        run: {
+            ...runOf(values),
+            ...(values.variationStrength > 0 && { variation: { seed: values.variationSeed, strength: values.variationStrength } }),
+        },
         regions,
         softBorders: values.regionsSoft,
         closeContact: values.regionsClose,
@@ -195,6 +198,8 @@ export class GeneratePage extends Page {
             },
         });
         fields.prompt.addEventListener('input', this.#loraPicker.markWords);
+        fields.variationStrength.addEventListener('input', () => this.showVariation());
+        this.showVariation();
         $('loraStatus').remove();
         // After the LoRAs themselves, which are what the block is opened for
         $('loras').append($('loraCheck'));
@@ -373,6 +378,7 @@ export class GeneratePage extends Page {
         this.reference.show();
         this.#turboPicker?.select(values.turboLora);
         this.#showLoraCount();
+        this.showVariation();
     }
 
     // Takes what a picture was made with. The seed is fixed too, so that the next run repeats it
@@ -383,6 +389,7 @@ export class GeneratePage extends Page {
             regionsOn: false, regionsPrefix: '', controlOn: false, refOn: false, autoDetail: false, autoUpscale: false, controlPrepare: 'none',
             // The prompt of a picture is kept as it was drawn: adding to it again would change it
             enhanceAuto: false,
+            variationStrength: 0,
             controlCut: 0, controlBlur: 0,
             controlDepthSize: 1008, controlDepthNorm: 'min_max',
             // A reference of a picture made before there was a choice was of the adapter
@@ -393,10 +400,21 @@ export class GeneratePage extends Page {
         this.studio.status(t('gen.settingsTaken'));
     }
 
+    // The setting that differs from one run to the next
+    get varied() {
+        return this.values.variationStrength > 0 ? 'variationSeed' : 'seed';
+    }
+
+    // The second seed is of no use without variations
+    showVariation() {
+        $('variationSeedField').hidden = !(Number(this.studio.fields.variationStrength.value) > 0);
+    }
+
     // Why a generation cannot start, null if it can
     problem() {
         const { values } = this;
-        return (values.autoDetail && !detailTargets(values) && t('gen.autoDetailEmpty'))
+        return (values.variationStrength > 0 && !this.studio.capabilities.hasVariation && t('gen.variationRestart'))
+            || (values.autoDetail && !detailTargets(values) && t('gen.autoDetailEmpty'))
             || (values.enhanceAuto && !this.studio.page('enhance').ready && t('enhance.unavailable'))
             || (values.regionsOn && this.layout.missing && t('regions.missing'))
             || (values.regionsOn && !cleanBlocks(values.regions).some((block) => block.text.trim()) && t('gen.regionsEmpty'))
@@ -441,10 +459,16 @@ export class GeneratePage extends Page {
             studio.status(t('common.error', { message: error.message }));
             return null;
         }
-        const used = studio.runValues(filled, { seed, ...variant?.patch, controlFile, refFiles });
+        // With variations the seed stays, and what a run brings of its own is the second one
+        const own = !variant && values.variationStrength > 0 ? { seed: values.seed, variationSeed: seed } : { seed };
+        const used = studio.runValues(filled, { ...own, ...variant?.patch, controlFile, refFiles });
+        const { variationStrength, variationSeed } = used;
         return {
             pipeline: new GenerationPipeline(generationParams(used)),
-            snapshot: { ...studio.snapshot(seed, filled), ...variant?.patch, ...(variant && { grid: variant.grid }) },
+            snapshot: {
+                ...studio.snapshot(own.seed, filled), ...(variationStrength > 0 && { variationStrength, variationSeed }),
+                ...variant?.patch, ...(variant && { grid: variant.grid }),
+            },
         };
     }
 
@@ -459,11 +483,11 @@ export class GeneratePage extends Page {
             await this.grid.queue();
             return;
         }
-        const base = values.seed;
+        const base = values[this.varied];
         const runs = studio.form.runCount();
         const calledOff = studio.runs.series();
         for (let run = 0; run < runs; run++) {
-            const made = await this.generation(studio.nextSeed(base + run));
+            const made = await this.generation(studio.nextSeed(base + run, this.varied));
             if (!made || !await studio.runs.sendUnless(calledOff, made.pipeline, made.snapshot)) return;
             studio.status(t('queue.queued'));
         }

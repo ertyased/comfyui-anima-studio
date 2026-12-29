@@ -14,6 +14,7 @@ function setup(values) {
     studio.fields.randomSeed.checked = values.randomSeed;
     const generator = {
         problem: () => null,
+        varied: 'seed',
         generation: async (seed) => ({ pipeline: { graph: { seed } }, snapshot: { seed } }),
     };
     return { studio, generator, loop: new EndlessLoop(studio, generator) };

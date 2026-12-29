@@ -3,7 +3,12 @@ import { t } from '../i18n/index.js';
 
 export const MAX_VARIANTS = 12;
 const LORA = 'lora:';
-const TITLES = { cfg: 'CFG', steps: t('common.steps'), turboStrength: t('gen.turboStrength'), seed: 'Seed' };
+const TITLES = {
+    cfg: 'CFG', steps: t('common.steps'), turboStrength: t('gen.turboStrength'), seed: 'Seed',
+    sampler: t('gen.sampler'), scheduler: t('gen.scheduler'),
+};
+// The settings whose values are names, with the list each is chosen from
+export const NAMED = { sampler: 'samplers', scheduler: 'schedulers' };
 
 export const gridTitle = (param) => (param.startsWith(LORA) ? param.slice(LORA.length) : TITLES[param]);
 
@@ -12,6 +17,8 @@ export const gridParams = ({ loras, turbo }) => [
     ['cfg', TITLES.cfg],
     ['steps', TITLES.steps],
     ['seed', TITLES.seed],
+    ['sampler', TITLES.sampler],
+    ['scheduler', TITLES.scheduler],
     ...(turbo ? [['turboStrength', TITLES.turboStrength]] : []),
     ...loras.filter((lora) => lora.active).map(({ name }) => [`${LORA}${name}`, `LoRA ${name}`]),
 ];
@@ -23,9 +30,12 @@ export function parseValues(text) {
 }
 
 // What each picture of a grid differs by: [{ label, patch }], or the reason there is none
-export function variants(param, text, { seed, loras }) {
-    let values = parseValues(text);
-    if (!values?.length) return t('grid.noValues');
+export function variants(param, text, { seed, loras, ...lists }) {
+    const known = lists[NAMED[param]];
+    let values = known ? text.split(/[\s,;]+/).filter(Boolean) : parseValues(text);
+    if (!values?.length) return t(known ? 'grid.noNames' : 'grid.noValues');
+    const unknown = known && values.find((name) => !known.includes(name));
+    if (unknown) return t('grid.unknownName', { name: unknown });
     // For the seed the field says how many pictures to make
     if (param === 'seed') {
         if (values.length !== 1 || !Number.isInteger(values[0]) || values[0] < 2) return t('grid.seedCount');

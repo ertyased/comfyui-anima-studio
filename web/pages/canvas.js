@@ -22,6 +22,8 @@ const STEPS = 30;
 const NAMED = 50;
 // How many closed works are kept to go back to
 const CLOSED = 6;
+// Variants kept on the steps of a work, each with its settings: the storage of the browser is small
+const KEPT = 24;
 const SWATCHES = ['#ee3b3b', '#f2a23c', '#f2e14c', '#4fbf67', '#3f8fe8', '#8a5cd8', '#ffffff', '#111111'];
 
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
@@ -225,7 +227,8 @@ export class CanvasPage extends ReworkPage {
         };
         saving[0].addEventListener('click', () => save([values.canvasVariants[values.canvasPicked]].filter(Boolean)));
         saving[1].addEventListener('click', () => save([...values.canvasVariants]));
-        $('canvasDiscard').addEventListener('click', () => {
+        $('canvasDiscard').addEventListener('click', () => this.discard());
+        $('canvasDiscardAll').addEventListener('click', () => {
             values.canvasVariants = [];
             this.#changed();
         });
@@ -404,21 +407,32 @@ export class CanvasPage extends ReworkPage {
         $('canvasSize').textContent = `${image.width} × ${image.height}${larger ? ` → ${size.width} × ${size.height}` : ''}`;
     }
 
-    // The strokes stay with the step they were painted on
+    // The strokes and the waiting variants stay with the step they were made on
     #stash() {
-        const { canvasSteps: steps, canvasAt: at, canvasStrokes: strokes } = this.values;
-        if (steps[at]) steps[at] = { ...steps[at], strokes: [...strokes] };
+        const { canvasSteps: steps, canvasAt: at, canvasStrokes: strokes, canvasVariants: variants, canvasPicked: picked } = this.values;
+        if (!steps[at]) return;
+        steps[at] = { ...steps[at], strokes: [...strokes], variants: [...variants], picked };
+        // Those of the step being left stay, then those of the latest steps as far as there is room
+        let room = KEPT - variants.length;
+        for (let index = steps.length - 1; index >= 0; index--) {
+            const count = index === at ? 0 : steps[index].variants?.length;
+            if (!count) continue;
+            if (count > room) steps[index] = { ...steps[index], variants: [] };
+            else room -= count;
+        }
     }
 
-    // What was found or waiting belongs to the step that is being left; the strokes of the
+    // What was found belongs to the step that is being left; the strokes and variants of the
     // step come to the board
     #leave() {
         this.#before = false;
         $('canvasBefore')?.setAttribute('aria-pressed', false);
         const { values } = this;
-        values.canvasVariants = [];
+        const step = values.canvasSteps[values.canvasAt];
+        values.canvasVariants = step?.variants ?? [];
+        values.canvasPicked = step?.picked ?? 0;
         values.canvasStrokes.length = 0;
-        values.canvasStrokes.push(...values.canvasSteps[values.canvasAt]?.strokes ?? []);
+        values.canvasStrokes.push(...step?.strokes ?? []);
         values.canvasFound = null;
         values.canvasGrow = { ...NO_GROW };
         values.canvasRatio = '';
@@ -469,7 +483,8 @@ export class CanvasPage extends ReworkPage {
         // An untouched white sheet is nothing to go back to
         const touched = steps.length > 1 || strokes.length || variants.length;
         if (!touched && (steps[0].tool === 'blank' || steps[0].file === next?.file)) return false;
-        const work = { steps, at, strokes: [...strokes], variants, picked, follow: this.values.canvasFollow };
+        // A closed work keeps what waited on its current step only
+        const work = { steps: steps.map(({ variants: _, ...step }) => step), at, strokes: [...strokes], variants, picked, follow: this.values.canvasFollow };
         this.values.canvasClosed = [work, ...this.values.canvasClosed].slice(0, CLOSED);
         return true;
     }
@@ -555,7 +570,7 @@ export class CanvasPage extends ReworkPage {
     #drawVariants() {
         const { canvasVariants: variants, canvasPicked: picked } = this.values;
         $('canvasVariants').hidden = !variants.length;
-        $('canvasSaveAll').hidden = variants.length < 2;
+        $('canvasSaveAll').hidden = $('canvasDiscardAll').hidden = variants.length < 2;
         $('canvasStrip').replaceChildren(...variants.map((variant, index) => {
             const button = element('button', { type: 'button', title: t('canvas.variant', { count: index + 1 }) });
             button.setAttribute('aria-pressed', index === picked);
@@ -596,7 +611,15 @@ export class CanvasPage extends ReworkPage {
         this.#changed();
     }
 
-    // Back or forth in the history; what was waiting belonged to the step left
+    // Only the variant looked at goes; the one after it comes to the front
+    discard() {
+        const { values } = this;
+        values.canvasVariants = values.canvasVariants.filter((_, index) => index !== values.canvasPicked);
+        values.canvasPicked = Math.max(0, Math.min(values.canvasPicked, values.canvasVariants.length - 1));
+        this.#changed();
+    }
+
+    // Back or forth in the history, each step with what waited on it
     goTo(index) {
         const { values } = this;
         const step = values.canvasSteps[index];

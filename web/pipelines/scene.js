@@ -15,7 +15,7 @@ export class ScenePipeline extends Pipeline {
     static kind = t('nav.scene');
     static stagePlan = [[t('nav.scene'), ['sampler', 'decode']]];
 
-    constructor({ run, size: [width, height], map, regions, weights, closeContact, strength, end }) {
+    constructor({ run, size: [width, height], map, regions, weights, own, closeContact, strength, end }) {
         super();
         const chain = this.modelChain(run, run.prompt);
         const latent = this.add('latent', 'EmptyLatentImage', { width, height, batch_size: 1 });
@@ -28,10 +28,11 @@ export class ScenePipeline extends Pipeline {
             model: chain.model, clip: chain.clip, prompt: run.prompt, soft_borders: false, close_contact: closeContact, ...inputs,
         });
         const image = this.add('scene_map', 'LoadImage', { image: map });
-        const model = this.add('control', 'AnimaLLLiteApply_sdscripts', {
-            model: placed, lllite_name: weights, image, strength,
-            start_percent: 0, end_percent: end, preserve_wrapper: true,
-        });
+        // The studio's node also fits the weights to an Anima of more blocks
+        const guided = { model: placed, image, strength, start_percent: 0, end_percent: end };
+        const model = own
+            ? this.add('control', 'AnimaStudioLLLite', { ...guided, weights })
+            : this.add('control', 'AnimaLLLiteApply_sdscripts', { ...guided, lllite_name: weights, preserve_wrapper: true });
         const sampled = this.sample('sampler', run, { model, positive: [placed[0], 1], negative: chain.negative, latent }, 1);
         this.save(this.add('decode', 'VAEDecode', { samples: sampled, vae: chain.vae }), 'AnimaStudio');
     }

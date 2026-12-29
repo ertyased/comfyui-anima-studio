@@ -55,6 +55,9 @@ export const DEFAULTS = {
     height: 1024,
     seed: 0,
     randomSeed: true,
+    // 0 is off
+    variationStrength: 0,
+    variationSeed: 0,
     runs: 1,
     loras: [],
     lorasOn: true,

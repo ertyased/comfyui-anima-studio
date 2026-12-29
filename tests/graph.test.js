@@ -348,7 +348,12 @@ test('makes the variants of a grid out of what is written', () => {
     assert.deepEqual([first.label, first.patch.loras[0].strength, first.patch.loras[1].strength], ['a: 0.5', 0.5, 1]);
     assert.equal(typeof variants('seed', '1', base), 'string');
     assert.equal(typeof variants('cfg', '', base), 'string');
-    assert.deepEqual(gridParams({ loras: settings.loras, turbo: false }).map(([value]) => value), ['cfg', 'steps', 'seed', 'lora:a']);
+    assert.deepEqual(gridParams({ loras: settings.loras, turbo: false }).map(([value]) => value), ['cfg', 'steps', 'seed', 'sampler', 'scheduler', 'lora:a']);
+    const lists = { ...base, samplers: ['euler', 'er_sde'], schedulers: ['simple', 'beta'] };
+    assert.deepEqual(variants('sampler', 'euler, er_sde', lists).map((one) => one.patch), [{ sampler: 'euler' }, { sampler: 'er_sde' }]);
+    assert.deepEqual(variants('scheduler', 'beta', lists).map((one) => one.patch), [{ scheduler: 'beta' }]);
+    // A name ComfyUI does not know would fail the run
+    assert.equal(typeof variants('sampler', 'euler beta', lists), 'string');
 });
 
 // A JPEG with a UserComment in big-endian UTF-16, as piexif writes it

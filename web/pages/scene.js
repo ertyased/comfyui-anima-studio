@@ -24,6 +24,7 @@ export class ScenePage extends Page {
     counted = true;
     #editor = null;
     #weights = '';
+    #own = false;
     #ready = false;
 
     constructor(studio) {
@@ -34,10 +35,12 @@ export class ScenePage extends Page {
         return this.values.sceneItems;
     }
 
-    setup({ hasRegionsNode, hasLllite, regionalWeights, regionalOnDisk, regionalElsewhere }) {
+    setup({ hasRegionsNode, hasStudioLllite, hasLllite, regionalWeights, regionalOnDisk, regionalElsewhere }) {
+        const applies = hasStudioLllite || hasLllite;
+        this.#own = hasStudioLllite;
         this.#weights = regionalWeights;
-        this.#ready = Boolean(hasRegionsNode && hasLllite && regionalWeights);
-        const missing = [!hasRegionsNode && t('scene.needsRestart'), !hasLllite && t('scene.needsLllite'), !regionalOnDisk && t(regionalElsewhere ? 'scene.weightsElsewhere' : 'scene.needsWeights')].filter(Boolean);
+        this.#ready = Boolean(hasRegionsNode && applies && regionalWeights);
+        const missing = [!hasRegionsNode && t('scene.needsRestart'), !applies && t('scene.needsLllite'), !regionalOnDisk && t(regionalElsewhere ? 'scene.weightsElsewhere' : 'scene.needsWeights')].filter(Boolean);
         $('sceneMissing').textContent = missing.join(' ');
         $('sceneMissing').hidden = !missing.length;
     }
@@ -298,6 +301,7 @@ export class ScenePage extends Page {
             map: files.map,
             regions: items.map((item, index) => ({ mask: files.masks[index], text: told(item, view) })),
             weights: this.#weights,
+            own: this.#own,
             strength: values.sceneStrength,
             end: values.sceneEnd,
             closeContact: warnings(items, view).some((each) => each.kind === 'touch' || each.kind === 'overlap'),
