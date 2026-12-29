@@ -186,6 +186,7 @@ def restore(root, number):
     (bin_ / "trashed.json").unlink()
     if not any(bin_.iterdir()):
         bin_.rmdir()
+    catalog.forget(folder / model)
 
 
 def duplicates():
